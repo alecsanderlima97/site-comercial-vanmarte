@@ -71,26 +71,32 @@
       <div class="saw-sticky">
         <div class="saw-copy">
           <p class="section-kicker">DA TORA À TÁBUA</p>
-          <h2 id="saw-title">Role a página e acompanhe o corte.</h2>
+          <h2 id="saw-title">Role a página e acompanhe a linha de corte.</h2>
           <ol class="saw-steps">
-            <li class="is-active"><span>01</span><p><strong>Tora selecionada</strong>Madeira medida e escolhida antes de entrar na linha.</p></li>
-            <li><span>02</span><p><strong>Corte de precisão</strong>A serra define espessura e padrão de cada peça.</p></li>
-            <li><span>03</span><p><strong>Tábua pronta</strong>Peças separadas para o seu pedido e carregamento.</p></li>
+            <li class="is-active"><span>01</span><p><strong>Tora na esteira</strong>A tora entra na linha já medida e selecionada.</p></li>
+            <li><span>02</span><p><strong>Serra dupla abre a tora</strong>Duas lâminas dividem a tora em três partes: duas costaneiras e o miolo.</p></li>
+            <li><span>03</span><p><strong>Costaneiras para reaproveitamento</strong>As laterais caem da linha e seguem para virar cavaco e outros subprodutos.</p></li>
+            <li><span>04</span><p><strong>Miolo segue na esteira</strong>O bloco central continua pelos roletes até a multisserra.</p></li>
+            <li><span>05</span><p><strong>Multisserra corta o miolo</strong>As lâminas dividem o bloco em tábuas na espessura do pedido.</p></li>
+            <li><span>06</span><p><strong>Tábuas ou viga</strong>Saem as tabuinhas ou a viga inteira, prontas para o acabamento e a medida final.</p></li>
           </ol>
         </div>
-        <div class="saw-stage" aria-hidden="true">
-          <div class="saw-grid"></div>
-          <canvas class="saw-dust"></canvas>
-          <div class="saw-log">
-            <div class="log-half log-top"></div>
-            <div class="log-half log-bottom"></div>
-            <div class="log-kerf"></div>
-            <div class="log-end"></div>
+        <div class="saw-stage">
+          <canvas class="saw-3d" aria-hidden="true"></canvas>
+          <div class="saw-labels" aria-hidden="true">
+            <span data-label="saw">Serra dupla</span>
+            <span data-label="slab">Costaneiras → reaproveitamento</span>
+            <span data-label="cant">Miolo</span>
+            <span data-label="gang">Multisserra</span>
+            <span data-label="out">Tábuas prontas</span>
           </div>
-          <div class="saw-guard"></div>
-          <svg class="saw-blade" viewBox="0 0 200 200"><defs><radialGradient id="bladeSteel" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#f3f5f4"/><stop offset=".55" stop-color="#b9c1be"/><stop offset="1" stop-color="#7d8784"/></radialGradient></defs><g class="saw-teeth"></g><circle cx="100" cy="100" r="82" fill="url(#bladeSteel)"/><circle cx="100" cy="100" r="62" fill="none" stroke="#8f9996" stroke-width="1.5" stroke-dasharray="4 7"/><path d="M100 40v14M100 146v14M40 100h14M146 100h14" stroke="#7d8784" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="20" fill="#2c3431"/><circle cx="100" cy="100" r="7" fill="#c67b38"/></svg>
-          <div class="saw-table"></div>
-          <div class="saw-hud"><span>AVANÇO DO CORTE</span><strong data-saw-readout>0%</strong><i><b></b></i></div>
+          <div class="saw-hud" aria-hidden="true"><span>ETAPA <b data-saw-step>01</b> / 06</span><strong data-saw-name>Tora na esteira</strong><i><b data-saw-bar></b></i></div>
+          <div class="saw-mode" role="group" aria-label="Escolha o que sai do miolo">
+            <button type="button" data-mode="tabuas" aria-pressed="true">Tábuas</button>
+            <button type="button" data-mode="viga" aria-pressed="false">Viga</button>
+          </div>
+          <div class="saw-loading" aria-hidden="true">Carregando linha de corte…</div>
+          <img class="saw-fallback" src="assets/vanmarte-serra-operador.png" alt="Operador com equipamentos de proteção junto à serra circular" loading="lazy" hidden>
         </div>
       </div>
     </section>
@@ -203,5 +209,6 @@
   <footer class="footer"><div class="brand"><img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens"><span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span></div><p>Atendimento comercial para madeiras serradas e pedidos sob medida.<br>Ribeirão Branco - SP</p><a href="#inicio">Voltar ao topo</a></footer>
   <div class="developer-footer"><span>Site desenvolvido por</span><a href="mailto:orquestracs@gmail.com">Orquestra.cs</a><span>Soluções digitais personalizadas</span></div>
   <script src="script.js"></script>
+  <script type="module" src="processo-3d.js"></script>
 </body>
 </html>

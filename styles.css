@@ -198,34 +198,37 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 .forest-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.9rem,3.4vw,3.35rem);line-height:1.06;margin:0 0 .9rem;color:#f2c27f}
 .forest-copy p:last-child{margin:0;color:#e4ebe6;max-width:460px}
 
-/* Cena da serra guiada pelo scroll */
-.saw-scene{position:relative;height:320vh;background:#0a1712;color:#fff}
-.saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px);display:grid;grid-template-columns:.75fr 1.25fr;gap:clamp(1.5rem,4vw,4rem);align-items:center;padding:clamp(1.5rem,3vw,3rem) clamp(1.2rem,6vw,7rem);overflow:hidden}
-.saw-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.8rem,3vw,3rem);line-height:1.06;margin:0 0 1.6rem;color:#f2c27f}
-.saw-steps{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
-.saw-steps li{display:grid;grid-template-columns:2.2rem 1fr;gap:.6rem;padding:.8rem 0 .8rem 1rem;border-left:2px solid rgba(255,255,255,.14);opacity:.42;transition:opacity .4s ease,border-color .4s ease,transform .4s var(--motion-ease)}
+/* Linha de corte 3D guiada pelo scroll */
+.saw-scene{position:relative;height:560vh;background:#0a1712;color:#fff}
+.saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px);display:grid;grid-template-columns:minmax(260px,.62fr) 1.38fr;gap:clamp(1.2rem,3vw,3rem);align-items:center;padding:clamp(1rem,2.5vw,2.5rem) clamp(1.2rem,4vw,5rem);overflow:hidden}
+.saw-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.7rem,2.6vw,2.7rem);line-height:1.06;margin:0 0 1.3rem;color:#f2c27f}
+.saw-steps{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
+.saw-steps li{display:grid;grid-template-columns:2rem 1fr;gap:.5rem;padding:.55rem 0 .55rem .9rem;border-left:2px solid rgba(255,255,255,.14);opacity:.45;transition:opacity .4s ease,border-color .4s ease,transform .4s var(--motion-ease)}
 .saw-steps li.is-active{opacity:1;border-color:var(--wood);transform:translateX(6px)}
-.saw-steps span{color:var(--wood);font-weight:700;font-size:.8rem;padding-top:.15rem}
-.saw-steps p{margin:0;color:#c9d3cd;font-size:.92rem}
-.saw-steps strong{display:block;color:#fff;font-size:1.02rem;margin-bottom:.15rem}
-.saw-stage{--log-h:24%;position:relative;height:min(68vh,560px);border:1px solid rgba(255,255,255,.12);background:radial-gradient(ellipse at 42% 45%,#1d3a2e 0%,#0d1f18 55%,#08130e 100%);overflow:hidden}
-.saw-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:radial-gradient(ellipse at 42% 50%,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at 42% 50%,#000 30%,transparent 80%)}
-.saw-table{position:absolute;left:0;right:0;top:calc(50% + var(--log-h) / 2);height:14px;background:linear-gradient(#55615c,#2a3330);box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:1}
-.saw-log{position:absolute;left:0;top:50%;width:58%;height:var(--log-h);transform:translate3d(var(--log-x,100%),-50%,0);z-index:1;will-change:transform}
-.log-half{position:absolute;left:0;right:0;height:50%;background:repeating-linear-gradient(0deg,rgba(120,64,24,.18) 0 2px,transparent 2px 9px),linear-gradient(180deg,#5b3317 0%,#a3622b 14%,#c98a4b 50%,#a3622b 86%,#5b3317 100%);transition:transform .5s var(--motion-ease)}
-.log-top{top:0;border-radius:6px 6px 0 0;background-size:auto,100% 200%;background-position:0 0,0 0;transform:translateY(calc(var(--split,0) * -26%))}
-.log-bottom{bottom:0;border-radius:0 0 6px 6px;background-size:auto,100% 200%;background-position:0 0,0 100%;transform:translateY(calc(var(--split,0) * 26%))}
-.log-kerf{position:absolute;left:0;top:50%;height:3px;width:var(--cut,0px);transform:translateY(-50%);background:linear-gradient(90deg,#f7dcae,#e8b874);box-shadow:0 0 10px rgba(247,220,174,.55);opacity:calc(1 - var(--split,0))}
-.log-end{position:absolute;left:0;top:0;height:100%;aspect-ratio:.42;transform:translateX(-50%);border-radius:50%;background:repeating-radial-gradient(ellipse at 50% 50%,#e7bd84 0 3px,#c98f55 3px 6px);border:3px solid #4a2912}
-.saw-blade{position:absolute;left:42%;top:50%;width:var(--blade,240px);height:var(--blade,240px);transform:translate(-50%,-50%) rotate(var(--angle,0deg));z-index:2;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
-.saw-guard{position:absolute;left:42%;top:calc(50% - var(--log-h) / 2 - 8px);width:calc(var(--blade,240px) * 1.06);height:calc(var(--blade,240px) * .3);transform:translate(-50%,-100%);background:linear-gradient(180deg,#2c6a4d,#163f2e);border:1px solid rgba(255,255,255,.18);border-radius:999px 999px 8px 8px;z-index:3;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)}
-.saw-guard::after{content:'VANMARTE';position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font:700 .62rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;color:rgba(255,255,255,.65)}
-.saw-dust{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
-.saw-hud{position:absolute;left:1rem;bottom:1rem;z-index:5;display:grid;gap:.35rem;min-width:180px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.saw-steps li.is-done{opacity:.7}
+.saw-steps span{color:var(--wood);font-weight:700;font-size:.78rem;padding-top:.12rem}
+.saw-steps p{margin:0;color:#c9d3cd;font-size:0;line-height:1.45;transition:font-size .3s ease}
+.saw-steps li.is-active p{font-size:.9rem}
+.saw-steps strong{display:block;color:#fff;font-size:.98rem}
+.saw-steps li.is-active strong{margin-bottom:.2rem}
+.saw-stage{position:relative;height:min(76vh,660px);border:1px solid rgba(255,255,255,.12);background:radial-gradient(ellipse at 50% 40%,#1a3428 0%,#0b1a14 60%,#07110d 100%);overflow:hidden}
+.saw-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.saw-labels span{position:absolute;left:0;top:0;padding:.35rem .55rem;font:700 .64rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(6,18,13,.72);border:1px solid rgba(242,194,127,.55);white-space:nowrap;opacity:0;transform:translate(-50%,-100%);transition:opacity .35s ease;pointer-events:none}
+.saw-labels span::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:18px;background:rgba(242,194,127,.65)}
+.saw-labels span.is-on{opacity:1}
+.saw-hud{position:absolute;left:1rem;bottom:1rem;display:grid;gap:.3rem;min-width:210px;padding:.75rem .85rem;background:rgba(6,18,13,.7);border:1px solid rgba(255,255,255,.12);font-family:ui-monospace,Menlo,Consolas,monospace}
 .saw-hud span{font-size:.62rem;letter-spacing:.16em;color:#9fb1a8}
-.saw-hud strong{font-size:1.4rem;color:#fff}
+.saw-hud span b{color:var(--wood)}
+.saw-hud strong{font-size:.95rem;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .saw-hud i{display:block;height:3px;background:rgba(255,255,255,.14)}
-.saw-hud b{display:block;height:100%;background:var(--wood);transform:scaleX(var(--p,0));transform-origin:left}
+.saw-hud i b{display:block;height:100%;background:var(--wood);transform:scaleX(var(--p,0));transform-origin:left}
+.saw-mode{position:absolute;right:1rem;top:1rem;display:flex;border:1px solid rgba(255,255,255,.25);background:rgba(6,18,13,.7)}
+.saw-mode button{border:0;background:none;color:#c9d3cd;font:700 .78rem/1 Arial,Helvetica,sans-serif;padding:.65rem .9rem;min-height:40px;cursor:pointer;box-shadow:none}
+.saw-mode button[aria-pressed="true"]{background:var(--wood);color:#19140e}
+.saw-mode button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.saw-loading{position:absolute;inset:0;display:grid;place-items:center;font:700 .72rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#9fb1a8;text-transform:uppercase;transition:opacity .5s ease;pointer-events:none}
+.saw-stage.is-ready .saw-loading{opacity:0}
+.saw-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 /* Tilt 3D nos cards de produto */
 .product-card{position:relative;overflow:hidden}
@@ -234,20 +237,23 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 .product-card.is-tilting::before{opacity:1}
 
 @media(max-width:760px){
-  .saw-scene{height:260vh}
-  .saw-sticky{top:76px;height:calc(100svh - 76px);grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:center;gap:1rem;padding:1.2rem}
-  .saw-copy h2{font-size:1.6rem;margin-bottom:.8rem}
-  .saw-steps li{padding:.4rem 0 .4rem .8rem}
-  .saw-steps li:not(.is-active) p{font-size:0}.saw-steps li:not(.is-active) strong{font-size:.95rem}
-  .saw-steps li:not(.is-active){opacity:.35}
-  .saw-steps strong{margin:0}
-  .saw-stage{--log-h:20%;height:min(46svh,380px)}
-  .saw-hud{min-width:140px}
+  .saw-scene{height:480vh}
+  .saw-sticky{top:76px;height:calc(100svh - 76px);grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:stretch;align-items:stretch;gap:.8rem;padding:1rem 1rem 1.2rem}
+  .saw-copy h2{font-size:1.35rem;margin-bottom:.6rem}
+  .saw-copy .section-kicker{margin-bottom:.3rem}
+  .saw-steps li:not(.is-active){display:none}
+  .saw-steps li.is-active{transform:none}
+  .saw-stage{height:auto;min-height:0}
+  .saw-hud{left:.6rem;bottom:.6rem;min-width:0;right:.6rem}
+  .saw-mode{right:.6rem;top:.6rem}
+  .saw-labels span{font-size:.56rem;letter-spacing:.1em}
   .forest-media{height:82svh;cursor:default}
   .forest-copy{right:1.2rem}
 }
 @media(prefers-reduced-motion:reduce){
   .saw-scene{height:auto}
   .saw-sticky{position:relative;top:0;height:auto}
+  .saw-stage{height:min(70vh,560px)}
+  .saw-steps p{font-size:.9rem}
   .hero-image{transform:none}
 }
