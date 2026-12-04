@@ -175,3 +175,106 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 @keyframes proof-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:760px){html{scroll-padding-top:76px}.gallery-control:hover,.gallery-control:focus-visible{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.js .scroll-reveal{opacity:1;transform:none}}
+
+/* ===== Animacoes imersivas: progresso, hero, floresta, serra, tilt ===== */
+.read-progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--wood);transform:scaleX(var(--read,0));transform-origin:left;pointer-events:none}
+.hero-image{transform:translate3d(0,var(--hero-shift,0px),0) scale(1.08);will-change:transform}
+
+/* Floresta com lente interativa */
+.forest-lens{background:var(--forest)}
+.forest-media{position:relative;height:min(88vh,760px);min-height:480px;overflow:hidden;cursor:crosshair;touch-action:pan-y;isolation:isolate}
+.forest-media img,.forest-particles,.forest-shade{position:absolute;inset:0;width:100%;height:100%}
+.forest-media img{object-fit:cover;will-change:transform}
+.forest-base{transform:translate3d(var(--px,0px),calc(var(--py,0px) + var(--fy,0px)),0) scale(1.12)}
+.forest-reveal{transform:translate3d(calc(var(--px,0px) * -1.6),calc(var(--py,0px) * -1.6),0) scale(1.18);-webkit-mask-image:radial-gradient(circle var(--r,0px) at var(--x,50%) var(--y,50%),#000 62%,transparent 100%);mask-image:radial-gradient(circle var(--r,0px) at var(--x,50%) var(--y,50%),#000 62%,transparent 100%)}
+.forest-particles{pointer-events:none;z-index:2}
+.forest-shade{z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(5,29,20,.9) 0%,rgba(5,29,20,.35) 45%,rgba(5,29,20,.05) 75%)}
+.forest-ring{position:absolute;z-index:3;left:var(--x,50%);top:var(--y,50%);width:calc(var(--r,0px) * 2);height:calc(var(--r,0px) * 2);border:1px solid rgba(255,255,255,.75);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:var(--ring-o,0);box-shadow:0 0 0 6px rgba(255,255,255,.08)}
+.forest-ring::before,.forest-ring::after{content:'';position:absolute;background:rgba(255,255,255,.75)}
+.forest-ring::before{left:50%;top:-10px;width:1px;height:18px}
+.forest-ring::after{top:50%;right:-10px;width:18px;height:1px}
+.forest-ring span{position:absolute;left:50%;top:calc(100% + .6rem);transform:translateX(-50%);white-space:nowrap;color:#fff;font:700 .62rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;background:rgba(5,29,20,.6);padding:.35rem .5rem}
+.forest-copy{position:absolute;z-index:4;left:clamp(1.2rem,8vw,8rem);bottom:clamp(2rem,6vw,4.5rem);max-width:560px;color:#fff;pointer-events:none}
+.forest-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.9rem,3.4vw,3.35rem);line-height:1.06;margin:0 0 .9rem;color:#f2c27f}
+.forest-copy p:last-child{margin:0;color:#e4ebe6;max-width:460px}
+
+/* Linha de corte 3D guiada pelo scroll */
+.saw-scene{position:relative;height:780vh;background:#0a1712;color:#fff}
+.saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px);display:grid;grid-template-columns:minmax(260px,.62fr) 1.38fr;gap:clamp(1.2rem,3vw,3rem);align-items:center;padding:clamp(1rem,2.5vw,2.5rem) clamp(1.2rem,4vw,5rem);overflow:hidden}
+.saw-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.7rem,2.6vw,2.7rem);line-height:1.06;margin:0 0 1.3rem;color:#f2c27f}
+.saw-steps{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
+.saw-steps li{display:grid;grid-template-columns:2rem 1fr;gap:.5rem;padding:.55rem 0 .55rem .9rem;border-left:2px solid rgba(255,255,255,.14);opacity:.45;transition:opacity .4s ease,border-color .4s ease,transform .4s var(--motion-ease)}
+.saw-steps li.is-active{opacity:1;border-color:var(--wood);transform:translateX(6px)}
+.saw-steps li.is-done{opacity:.7}
+.saw-steps span{color:var(--wood);font-weight:700;font-size:.78rem;padding-top:.12rem}
+.saw-steps p{margin:0;color:#c9d3cd;font-size:0;line-height:1.45;transition:font-size .3s ease}
+.saw-steps li.is-active p{font-size:.9rem}
+.saw-steps strong{display:block;color:#fff;font-size:.98rem}
+.saw-steps li.is-active strong{margin-bottom:.2rem}
+.saw-stage{position:relative;height:min(76vh,660px);border:1px solid rgba(255,255,255,.12);background:radial-gradient(ellipse at 50% 40%,#1a3428 0%,#0b1a14 60%,#07110d 100%);overflow:hidden}
+.saw-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.saw-labels span{position:absolute;left:0;top:0;padding:.35rem .55rem;font:700 .64rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(6,18,13,.72);border:1px solid rgba(242,194,127,.55);white-space:nowrap;opacity:0;transform:translate(-50%,-100%);transition:opacity .35s ease;pointer-events:none}
+.saw-labels span::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:18px;background:rgba(242,194,127,.65)}
+.saw-labels span.is-on{opacity:1}
+.saw-hud{position:absolute;left:1rem;bottom:1rem;display:grid;gap:.3rem;min-width:210px;padding:.75rem .85rem;background:rgba(6,18,13,.7);border:1px solid rgba(255,255,255,.12);font-family:ui-monospace,Menlo,Consolas,monospace}
+.saw-hud span{font-size:.62rem;letter-spacing:.16em;color:#9fb1a8}
+.saw-hud span b{color:var(--wood)}
+.saw-hud strong{font-size:.95rem;color:#fff;font-family:Arial,Helvetica,sans-serif}
+.saw-hud i{display:block;height:3px;background:rgba(255,255,255,.14)}
+.saw-hud i b{display:block;height:100%;background:var(--wood);transform:scaleX(var(--p,0));transform-origin:left}
+.saw-mode{position:absolute;right:1rem;top:1rem;display:flex;border:1px solid rgba(255,255,255,.25);background:rgba(6,18,13,.7)}
+.saw-mode button{border:0;background:none;color:#c9d3cd;font:700 .78rem/1 Arial,Helvetica,sans-serif;padding:.65rem .9rem;min-height:40px;cursor:pointer;box-shadow:none}
+.saw-mode button[aria-pressed="true"]{background:var(--wood);color:#19140e}
+.saw-mode button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.saw-loading{position:absolute;inset:0;display:grid;place-items:center;font:700 .72rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#9fb1a8;text-transform:uppercase;transition:opacity .5s ease;pointer-events:none}
+.saw-stage.is-ready .saw-loading{opacity:0}
+.saw-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* Tilt 3D nos cards de produto */
+.product-card{position:relative;overflow:hidden}
+.product-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.28),transparent 55%);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.product-card.is-tilting{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-7px);transition:transform .12s linear,box-shadow .28s ease}
+.product-card.is-tilting::before{opacity:1}
+
+@media(max-width:760px){
+  .saw-scene{height:660vh}
+  .saw-sticky{top:76px;height:calc(100svh - 76px);grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:stretch;align-items:stretch;gap:.8rem;padding:1rem 1rem 1.2rem}
+  .saw-copy h2{font-size:1.35rem;margin-bottom:.6rem}
+  .saw-copy .section-kicker{margin-bottom:.3rem}
+  .saw-steps li:not(.is-active){display:none}
+  .saw-steps li.is-active{transform:none}
+  .saw-stage{height:auto;min-height:0}
+  .saw-hud{left:.6rem;bottom:.6rem;min-width:0;right:.6rem}
+  .saw-mode{right:.6rem;top:.6rem}
+  .saw-labels span{font-size:.56rem;letter-spacing:.1em}
+  .forest-media{height:82svh;cursor:default}
+  .forest-copy{right:1.2rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .saw-scene{height:auto}
+  .saw-sticky{position:relative;top:0;height:auto}
+  .saw-stage{height:min(70vh,560px)}
+  .saw-steps p{font-size:.9rem}
+  .hero-image{transform:none}
+}
+/* Pagina do processo completo */
+.flow-page .saw-scene.flow-scene{height:1150vh}
+.flow-scene .saw-copy h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.6rem,2.4vw,2.5rem);line-height:1.06;margin:0 0 1.1rem;color:#f2c27f}
+.flow-scene .saw-steps li{padding-top:.42rem;padding-bottom:.42rem}
+.flow-stage{background:linear-gradient(#c7d4cc,#a9bbb1)}
+.flow-note{margin:.9rem 0 0;font-size:.72rem;color:#9fb1a8;letter-spacing:.04em}
+.flow-end{padding:clamp(4rem,8vw,7rem) clamp(1.2rem,4vw,5rem);background:#0a1712;color:#fff;text-align:center;display:grid;justify-items:center;gap:.6rem}
+.flow-end h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.6rem,3vw,2.6rem);margin:0;color:#f2c27f}
+.flow-end p{margin:0;color:#c9d3cd}
+.flow-end-actions{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;margin-top:1rem}
+.saw-more{display:inline-flex;margin-top:1rem;color:#f2c27f;font-weight:700;font-size:.9rem;text-decoration:underline;text-underline-offset:4px}
+.saw-more:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){
+  .flow-page .saw-scene.flow-scene{height:950vh}
+  .flow-scene .saw-copy h1{font-size:1.3rem;margin-bottom:.5rem}
+  .flow-note{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .flow-page .saw-scene.flow-scene{height:1150vh}
+  .flow-page .flow-scene .saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px)}
+}

@@ -17,11 +17,14 @@
     <button class="menu-button" type="button" aria-label="Abrir menu" aria-expanded="false">Menu</button>
     <nav class="nav" aria-label="Navegação principal">
       <a href="#produtos">Madeiras</a>
+      <a href="#processo">Processo</a>
+      <a href="processo.html">Da floresta ao cliente</a>
       <a href="#atendimento">Atendimento</a>
       <a href="#localizacao">Localização</a>
       <a href="#sobre">A Vanmarte</a>
       <a class="nav-cta" href="#orcamento">Pedir orçamento</a>
     </nav>
+    <span class="read-progress" aria-hidden="true"></span>
   </header>
 
   <main>
@@ -47,6 +50,61 @@
       <div class="intro-grid">
         <h2>Do pedido ao carregamento, uma negociação objetiva.</h2>
         <p>Atendemos empresas, construtoras, paleteiras, marcenarias, revendas e clientes que precisam de madeira para projetos específicos. Conte a medida e a quantidade que você procura; nossa equipe retorna com a melhor alternativa disponível.</p>
+      </div>
+    </section>
+
+    <section class="forest-lens" id="floresta" aria-labelledby="forest-title">
+      <div class="forest-media" data-forest>
+        <img class="forest-base" src="assets/vanmarte-floresta-aerea.png" alt="Plantação de eucalipto vista de cima" loading="lazy">
+        <img class="forest-reveal" src="assets/vanmarte-folhagem-orvalho.png" alt="" aria-hidden="true" loading="lazy">
+        <canvas class="forest-particles" aria-hidden="true"></canvas>
+        <div class="forest-ring" aria-hidden="true"><span>EUCALIPTO · ORIGEM</span></div>
+        <div class="forest-shade" aria-hidden="true"></div>
+        <div class="forest-copy">
+          <p class="section-kicker">ONDE TUDO COMEÇA</p>
+          <h2 id="forest-title">Da floresta manejada ao seu pedido.</h2>
+          <p>Passe o cursor sobre a floresta e veja de perto a matéria-prima que vira madeira serrada na Vanmarte.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="saw-scene" id="processo" aria-labelledby="saw-title" data-saw>
+      <div class="saw-sticky">
+        <div class="saw-copy">
+          <p class="section-kicker">DA TORA À TÁBUA</p>
+          <h2 id="saw-title">Da tora ao palete: role e acompanhe a linha de corte.</h2>
+          <ol class="saw-steps">
+            <li class="is-active"><span>01</span><p><strong>Tora na esteira</strong>A tora entra na linha já medida e selecionada.</p></li>
+            <li><span>02</span><p><strong>Serra dupla abre a tora</strong>Duas lâminas dividem a tora em três partes: duas costaneiras e o miolo.</p></li>
+            <li><span>03</span><p><strong>Costaneiras para reaproveitamento</strong>As laterais caem da linha e seguem para virar cavaco e outros subprodutos.</p></li>
+            <li><span>04</span><p><strong>Miolo segue na esteira</strong>O bloco central continua pelos roletes até a multisserra.</p></li>
+            <li><span>05</span><p><strong>Multisserra corta o miolo</strong>As lâminas dividem o bloco em tábuas na espessura do pedido.</p></li>
+            <li><span>06</span><p><strong>Tábuas ou viga</strong>Saem as tabuinhas ou a viga inteira, prontas para a medida final.</p></li>
+            <li><span>07</span><p><strong>Destopo na medida do pedido</strong>A serra corta as peças no comprimento que o cliente precisa, como 1,20 m. As sobras vão para o reaproveitamento.</p></li>
+            <li><span>08</span><p><strong>Montagem do palete</strong>Com as peças na medida, o palete toma forma, como o PBR de 1,00 × 1,20 m.</p></li>
+          </ol>
+          <a class="saw-more" href="processo.html">Ver o processo completo, da floresta ao cliente →</a>
+        </div>
+        <div class="saw-stage">
+          <canvas class="saw-3d" aria-hidden="true"></canvas>
+          <div class="saw-labels" aria-hidden="true">
+            <span data-label="saw">Serra dupla</span>
+            <span data-label="slab">Costaneiras → reaproveitamento</span>
+            <span data-label="cant">Miolo</span>
+            <span data-label="gang">Multisserra</span>
+            <span data-label="out">Tábuas prontas</span>
+            <span data-label="cross">Destopo · 1,20 m</span>
+            <span data-label="scrap">Sobras → reaproveitamento</span>
+            <span data-label="pallet">Palete PBR · 1,00 × 1,20 m</span>
+          </div>
+          <div class="saw-hud" aria-hidden="true"><span>ETAPA <b data-saw-step>01</b> / 08</span><strong data-saw-name>Tora na esteira</strong><i><b data-saw-bar></b></i></div>
+          <div class="saw-mode" role="group" aria-label="Escolha o que sai do miolo">
+            <button type="button" data-mode="tabuas" aria-pressed="true">Tábuas</button>
+            <button type="button" data-mode="viga" aria-pressed="false">Viga</button>
+          </div>
+          <div class="saw-loading" aria-hidden="true">Carregando linha de corte…</div>
+          <img class="saw-fallback" src="assets/vanmarte-serra-operador.png" alt="Operador com equipamentos de proteção junto à serra circular" loading="lazy" hidden>
+        </div>
       </div>
     </section>
 
@@ -158,5 +216,6 @@
   <footer class="footer"><div class="brand"><img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens"><span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span></div><p>Atendimento comercial para madeiras serradas e pedidos sob medida.<br>Ribeirão Branco - SP</p><a href="#inicio">Voltar ao topo</a></footer>
   <div class="developer-footer"><span>Site desenvolvido por</span><a href="mailto:orquestracs@gmail.com">Orquestra.cs</a><span>Soluções digitais personalizadas</span></div>
   <script src="script.js"></script>
+  <script type="module" src="processo-3d.js"></script>
 </body>
 </html>

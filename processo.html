@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Do eucalipto na floresta à entrega no cliente: acompanhe em 3D o fluxo da Vanmarte, com corte, transporte, serraria, cavaco, pó de serra e expedição.">
+  <title>Processo completo | Comércio de Madeiras Vanmarte</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="flow-page">
+  <a class="skip-link" href="#fluxo-fim">Pular animação</a>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Comércio de Madeiras Vanmarte - página inicial">
+      <img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens">
+      <span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span>
+    </a>
+    <button class="menu-button" type="button" aria-label="Abrir menu" aria-expanded="false">Menu</button>
+    <nav class="nav" aria-label="Navegação principal">
+      <a href="index.html#produtos">Madeiras</a>
+      <a href="processo.html" aria-current="page">Processo completo</a>
+      <a href="index.html#atendimento">Atendimento</a>
+      <a href="index.html#sobre">A Vanmarte</a>
+      <a class="nav-cta" href="index.html#orcamento">Pedir orçamento</a>
+    </nav>
+    <span class="read-progress" aria-hidden="true"></span>
+  </header>
+
+  <main>
+    <section class="saw-scene flow-scene" id="fluxo" aria-labelledby="flow-title" data-flow>
+      <div class="saw-sticky">
+        <div class="saw-copy">
+          <p class="section-kicker">DA FLORESTA AO CLIENTE</p>
+          <h1 id="flow-title">O caminho da madeira, do corte à entrega.</h1>
+          <ol class="saw-steps flow-steps">
+            <li class="is-active"><span>01</span><p><strong>Colheita na floresta</strong>A colhedora derruba o eucalipto e traça o tronco em toras.</p></li>
+            <li><span>02</span><p><strong>Carregamento das toras</strong>A grua do caminhão recolhe as toras na beira do talhão.</p></li>
+            <li><span>03</span><p><strong>Transporte até a serraria</strong>As toras seguem pela estrada até o pátio da Vanmarte.</p></li>
+            <li><span>04</span><p><strong>Pátio de toras</strong>A carregadeira descarrega e empilha as toras para a produção.</p></li>
+            <li><span>05</span><p><strong>Serragem</strong>A serra dupla abre a tora e a multisserra divide o miolo em tábuas.</p></li>
+            <li><span>06</span><p><strong>Cavaco e pó de serra</strong>As costaneiras viram cavaco no picador e o pó de serra é captado e separado.</p></li>
+            <li><span>07</span><p><strong>Separação da madeira serrada</strong>As tábuas são classificadas e formam pacotes no pátio.</p></li>
+            <li><span>08</span><p><strong>Carregamento</strong>Madeira serrada vai na carroceria; cavaco e pó, nos caminhões basculantes.</p></li>
+            <li><span>09</span><p><strong>Entrega no cliente</strong>A carga segue para o cliente, na medida e no volume combinados.</p></li>
+          </ol>
+          <p class="flow-note">Ilustração representativa do processo.</p>
+        </div>
+        <div class="saw-stage flow-stage">
+          <canvas class="saw-3d flow-3d" aria-hidden="true"></canvas>
+          <div class="saw-labels" aria-hidden="true">
+            <span data-label="harvest">Colheita do eucalipto</span>
+            <span data-label="load">Grua carrega as toras</span>
+            <span data-label="truck">Toras a caminho da serraria</span>
+            <span data-label="yard">Pátio de toras</span>
+            <span data-label="saw">Serra dupla</span>
+            <span data-label="gang">Multisserra → tábuas</span>
+            <span data-label="chipper">Picador · costaneiras</span>
+            <span data-label="chips">Cavaco</span>
+            <span data-label="dust">Pó de serra</span>
+            <span data-label="bundles">Pacotes de madeira serrada</span>
+            <span data-label="lumber">Carroceria · madeira serrada</span>
+            <span data-label="chipTruck">Basculante · cavaco</span>
+            <span data-label="dustTruck">Basculante · pó de serra</span>
+            <span data-label="client">Entrega no cliente</span>
+          </div>
+          <div class="saw-hud flow-hud" aria-hidden="true"><span>ETAPA <b data-flow-step>01</b> / 09</span><strong data-flow-name>Colheita na floresta</strong><i><b></b></i></div>
+          <div class="saw-loading" aria-hidden="true">Carregando o processo…</div>
+          <img class="saw-fallback flow-fallback" src="assets/vanmarte-producao-comercial.png" alt="Produção de madeira serrada na Vanmarte" loading="lazy" hidden>
+        </div>
+      </div>
+    </section>
+
+    <section class="flow-end" id="fluxo-fim">
+      <p class="section-kicker">PRÓXIMO PASSO</p>
+      <h2>Precisa de madeira serrada, cavaco ou pó de serra?</h2>
+      <p>Fale com a equipe comercial e informe medida, volume e local de entrega.</p>
+      <div class="flow-end-actions">
+        <a class="button button-primary" href="index.html#orcamento">Pedir orçamento</a>
+        <a class="button button-secondary" href="index.html#processo">Ver a linha de corte</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="brand"><img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens"><span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span></div><p>Atendimento comercial para madeiras serradas e pedidos sob medida.<br>Ribeirão Branco - SP</p><a href="#fluxo">Voltar ao topo</a></footer>
+  <script src="script.js"></script>
+  <script type="module" src="fluxo-3d.js"></script>
+</body>
+</html>
