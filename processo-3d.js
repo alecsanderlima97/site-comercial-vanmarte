@@ -101,7 +101,8 @@ if (section) {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     } catch (err) { fail(); return; }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const HQ = !window.matchMedia('(pointer: coarse)').matches && renderer.capabilities.maxTextureSize >= 4096;
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -122,7 +123,7 @@ if (section) {
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(repeatX, repeatY);
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     };
 
@@ -511,7 +512,7 @@ if (section) {
     scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 1.1));
     const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);

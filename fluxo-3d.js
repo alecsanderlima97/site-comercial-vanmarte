@@ -61,7 +61,8 @@ if (section) {
   function build(THREE) {
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    const HQ = !window.matchMedia('(pointer: coarse)').matches && renderer.capabilities.maxTextureSize >= 4096;
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -76,11 +77,12 @@ if (section) {
 
     /* ---------- Texturas procedurais ---------- */
     const rand = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
-    const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+    const TS = HQ ? 2 : 1; // texturas em dobro no desktop
+    const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w * TS; c.height = h * TS; const g = c.getContext('2d'); g.scale(TS, TS); return [c, g]; };
     const toTex = (c, rx = 1, ry = 1) => {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
     };
     const noise = (g, w, h, n, color, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${color},${rand() * a})`; g.fillRect(rand() * w, rand() * h, 2, 2); } };
 
@@ -529,8 +531,8 @@ if (section) {
     /* ---------- Luzes ---------- */
     scene.add(new THREE.HemisphereLight(0xeaf2ec, 0x4a5a3a, 1.25));
     const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
 
