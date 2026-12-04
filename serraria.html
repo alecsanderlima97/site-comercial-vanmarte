@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Conheça a serraria da Vanmarte em uma visão 3D interativa: pátio de toras, serraria, cavaco e pó de serra, estoque, expedição e escritório comercial.">
+  <title>Serraria em 3D | Comércio de Madeiras Vanmarte</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="iso-body">
+  <a class="skip-link" href="#iso-panel">Ir para a lista de setores</a>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Comércio de Madeiras Vanmarte - página inicial">
+      <img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens">
+      <span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span>
+    </a>
+    <button class="menu-button" type="button" aria-label="Abrir menu" aria-expanded="false">Menu</button>
+    <nav class="nav" aria-label="Navegação principal">
+      <a href="index.html#produtos">Madeiras</a>
+      <a href="processo.html">Processo completo</a>
+      <a href="serraria.html" aria-current="page">Serraria 3D</a>
+      <a href="index.html#atendimento">Atendimento</a>
+      <a class="nav-cta" href="index.html#orcamento">Pedir orçamento</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="iso-scene" aria-labelledby="iso-title" data-iso>
+      <div class="iso-stage">
+        <canvas class="iso-3d" aria-label="Mapa 3D da serraria. Use a lista de setores para navegar pelo teclado."></canvas>
+        <div class="iso-labels">
+          <button type="button" class="iso-chip" data-sector="patio" aria-pressed="false"><b>01</b>Pátio de toras</button>
+          <button type="button" class="iso-chip" data-sector="serraria" aria-pressed="false"><b>02</b>Serraria</button>
+          <button type="button" class="iso-chip" data-sector="picador" aria-pressed="false"><b>03</b>Cavaco e pó</button>
+          <button type="button" class="iso-chip" data-sector="estoque" aria-pressed="false"><b>04</b>Estoque</button>
+          <button type="button" class="iso-chip" data-sector="expedicao" aria-pressed="false"><b>05</b>Expedição</button>
+          <button type="button" class="iso-chip" data-sector="escritorio" aria-pressed="false"><b>06</b>Comercial</button>
+        </div>
+        <div class="iso-tools" role="group" aria-label="Controles do mapa">
+          <button type="button" data-iso-zoom="in" aria-label="Aproximar">+</button>
+          <button type="button" data-iso-zoom="out" aria-label="Afastar">−</button>
+          <button type="button" data-iso-reset>Visão geral</button>
+        </div>
+        <p class="iso-hint" aria-hidden="true">Clique em um setor · arraste para mover</p>
+        <div class="saw-loading iso-loading" aria-hidden="true">Montando a serraria…</div>
+        <img class="iso-fallback" src="assets/vanmarte-producao-comercial.png" alt="Produção de madeira serrada na Vanmarte" loading="lazy" hidden>
+      </div>
+
+      <aside class="iso-panel" id="iso-panel">
+        <p class="section-kicker">SERRARIA VANMARTE</p>
+        <h1 id="iso-title">Veja a serraria por dentro, setor por setor.</h1>
+        <ul class="iso-list">
+          <li><button type="button" data-sector="patio" aria-pressed="false"><span>01</span>Pátio de toras</button></li>
+          <li><button type="button" data-sector="serraria" aria-pressed="false"><span>02</span>Serraria</button></li>
+          <li><button type="button" data-sector="picador" aria-pressed="false"><span>03</span>Cavaco e pó de serra</button></li>
+          <li><button type="button" data-sector="estoque" aria-pressed="false"><span>04</span>Separação e estoque</button></li>
+          <li><button type="button" data-sector="expedicao" aria-pressed="false"><span>05</span>Expedição</button></li>
+          <li><button type="button" data-sector="escritorio" aria-pressed="false"><span>06</span>Escritório comercial</button></li>
+        </ul>
+        <div class="iso-detail" aria-live="polite">
+          <p class="iso-detail-kicker" data-detail-kicker>VISÃO GERAL</p>
+          <h2 data-detail-title>Toda a serraria em um só lugar</h2>
+          <p data-detail-text>Toque em um setor no mapa ou na lista para ver o que acontece ali.</p>
+        </div>
+        <div class="iso-actions">
+          <a class="button button-primary" href="index.html#orcamento">Pedir orçamento</a>
+          <a class="iso-link" href="processo.html">Ver o processo completo →</a>
+        </div>
+        <p class="flow-note">Ilustração representativa. Layout e equipamentos simplificados.</p>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="brand"><img class="brand-logo" src="assets/logo-vanmarte-site.png" alt="Vanmarte - Madeiras serradas para embalagens"><span class="brand-legal">VANMARTE COMÉRCIO DE MADEIRAS LTDA.</span></div><p>Atendimento comercial para madeiras serradas e pedidos sob medida.<br>Ribeirão Branco - SP</p><a href="index.html">Página inicial</a></footer>
+  <script src="script.js"></script>
+  <script type="module" src="serraria-3d.js"></script>
+</body>
+</html>

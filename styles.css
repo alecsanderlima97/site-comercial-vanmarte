@@ -278,3 +278,50 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
   .flow-page .saw-scene.flow-scene{height:1150vh}
   .flow-page .flow-scene .saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px)}
 }
+/* Serraria em visao isometrica */
+.iso-scene{display:grid;grid-template-columns:minmax(280px,360px) 1fr;grid-template-areas:"panel stage";height:calc(100vh - 78px);min-height:560px;background:#0a1712;color:#fff}
+.iso-stage{grid-area:stage;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#e9ece4 0%,#cfd8cf 55%,#aebdb2 100%);cursor:grab}
+.iso-stage.is-pointing{cursor:pointer}
+.iso-stage.is-dragging{cursor:grabbing}
+.iso-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.iso-labels{position:absolute;inset:0;pointer-events:none}
+.iso-chip{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .6rem;border:1px solid rgba(12,56,42,.35);background:rgba(255,255,255,.92);color:#0c382a;font:700 .74rem/1 Arial,Helvetica,sans-serif;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:0 4px 14px rgba(10,23,18,.18);transition:opacity .25s ease,background-color .2s ease,color .2s ease}
+.iso-chip::after{content:'';position:absolute;left:50%;top:100%;width:1px;height:14px;background:rgba(12,56,42,.5)}
+.iso-chip b{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;background:#0c382a;color:#f2c27f;font-size:.66rem}
+.iso-chip.is-hot,.iso-chip[aria-pressed="true"]{background:#0c382a;color:#fff}
+.iso-chip.is-hot b,.iso-chip[aria-pressed="true"] b{background:var(--wood);color:#19140e}
+.iso-chip.is-off{opacity:0;pointer-events:none}
+.iso-chip:focus-visible,.iso-tools button:focus-visible,.iso-list button:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+.iso-stage:not(.is-ready) .iso-chip{opacity:0}
+.iso-tools{position:absolute;right:1rem;bottom:1rem;display:flex;gap:.4rem}
+.iso-tools button{min-width:44px;min-height:44px;padding:0 .8rem;border:1px solid rgba(12,56,42,.3);background:rgba(255,255,255,.94);color:#0c382a;font:700 1rem/1 Arial,Helvetica,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(10,23,18,.15)}
+.iso-tools button[data-iso-reset]{font-size:.8rem}
+.iso-hint{position:absolute;left:1rem;bottom:1rem;margin:0;padding:.45rem .65rem;background:rgba(10,23,18,.72);color:#e5ece7;font:700 .66rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+.iso-loading{color:#0c382a}
+.iso-stage.is-ready .iso-loading{opacity:0}
+.iso-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.iso-panel{grid-area:panel;display:flex;flex-direction:column;gap:1rem;padding:clamp(1.2rem,2.2vw,2rem);overflow:auto;border-right:1px solid rgba(255,255,255,.1)}
+.iso-panel h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.5rem,2.1vw,2.1rem);line-height:1.08;margin:0;color:#f2c27f}
+.iso-panel .section-kicker{margin:0}
+.iso-list{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}
+.iso-list button{width:100%;display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.5rem .7rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#e5ece7;font:700 .9rem/1.2 Arial,Helvetica,sans-serif;text-align:left;cursor:pointer;transition:background-color .2s ease,border-color .2s ease}
+.iso-list button span{color:var(--wood);font-size:.74rem;min-width:1.4rem}
+.iso-list button:hover{background:rgba(255,255,255,.08)}
+.iso-list button[aria-pressed="true"]{background:rgba(198,123,56,.18);border-color:var(--wood);color:#fff}
+.iso-detail{padding:1rem;border-left:3px solid var(--wood);background:rgba(255,255,255,.04)}
+.iso-detail-kicker{margin:0 0 .35rem;font:700 .66rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;color:#9fb1a8}
+.iso-detail h2{margin:0 0 .4rem;font-size:1.1rem;color:#fff}
+.iso-detail p:last-child{margin:0;color:#c9d3cd;font-size:.92rem;line-height:1.5}
+.iso-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem}
+.iso-link{color:#f2c27f;font-weight:700;font-size:.9rem;text-underline-offset:4px}
+.iso-panel .flow-note{margin:auto 0 0}
+@media(max-width:860px){
+  .iso-scene{grid-template-columns:1fr;grid-template-areas:"stage" "panel";height:auto;min-height:0}
+  .iso-stage{height:68svh;min-height:420px}
+  .iso-panel{border-right:0}
+  .iso-chip{font-size:.66rem;padding:.32rem .45rem}
+  .iso-chip b{min-width:1.15rem;height:1.15rem}
+  .iso-hint{display:none}
+  .iso-tools{right:.6rem;bottom:.6rem}
+}
+.saw-more + .saw-more{margin-left:1.2rem}
