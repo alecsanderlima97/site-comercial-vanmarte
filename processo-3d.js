@@ -15,7 +15,8 @@ if (section) {
   const modeButtons = Array.from(section.querySelectorAll('[data-mode]'));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const STEP_AT = [0, 0.12, 0.40, 0.54, 0.62, 0.84];
+  const STEP_AT = [0, 0.074, 0.248, 0.335, 0.384, 0.521, 0.64, 0.80];
+  const LINE_END = 0.62; // fim da linha serra dupla -> multisserra; depois vem destopo e palete
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = t => t * t * (3 - 2 * t);
@@ -256,11 +257,11 @@ if (section) {
       return pts;
     };
 
-    const buildPiece = (a, b) => {
+    const buildPiece = (a, b, len = L) => {
       const poly = sectionPolygon(a, b);
       const groups = { bark: [], sawn: [], end: [] };
       const push = (key, verts) => groups[key].push(verts);
-      const x0 = -L / 2; const x1 = L / 2;
+      const x0 = -len / 2; const x1 = len / 2;
       let s = 0;
       for (let i = 0; i < poly.length; i++) {
         const [z0, y0, type] = poly[i]; const [z1, y1] = poly[(i + 1) % poly.length];
@@ -271,7 +272,7 @@ if (section) {
         const n0 = nrm(z0, y0); const n1 = nrm(z1, y1);
         const vScale = type === 'bark' ? 1 / (2 * Math.PI * R) : 1 / (2 * R);
         const v0 = s * vScale; const v1 = (s + len) * vScale; s += len;
-        const uL = L / 1.6;
+        const uL = len / 1.6;
         const A = { p: [x0, y0, z0], n: [0, n0[1], n0[0]], uv: [0, v0] };
         const B = { p: [x1, y0, z0], n: [0, n0[1], n0[0]], uv: [uL, v0] };
         const C = { p: [x1, y1, z1], n: [0, n1[1], n1[0]], uv: [uL, v1] };
@@ -434,6 +435,59 @@ if (section) {
     const sawKerfs = [-W, W].map(z => { const k = new THREE.Mesh(kerfGeo, mats.kerf); k.position.set(0, LOG_Y + Math.sqrt(R * R - W * W) + 0.003, z); scene.add(k); return k; });
     const gangKerfs = gangZ.map(z => { const k = new THREE.Mesh(kerfGeo, mats.kerf); k.position.set(0, LOG_Y + Math.sqrt(R * R - z * z) + 0.003, z); scene.add(k); return k; });
 
+    /* ---------- Destopo (corte no comprimento) e palete ---------- */
+    const EXIT_X = GANG_X + 4.6;
+    const START_X = EXIT_X - L / 2;
+    const CUT_LEN = 1.2;
+    const CUT_XS = [START_X + CUT_LEN, START_X + CUT_LEN * 2];
+    const PIECE_LENS = [CUT_LEN, CUT_LEN, L - CUT_LEN * 2];
+    const PIECE_OFFS = [CUT_LEN / 2, CUT_LEN * 1.5, CUT_LEN * 2 + (L - CUT_LEN * 2) / 2];
+    const PAL_X = GANG_X + 11.4;
+    const PAL_Y = -0.86;
+
+    const crossBlades = CUT_XS.map(x => {
+      box(0.12, 2.6, 0.12, mats.paint, x, 0, 1.75); box(0.12, 2.6, 0.12, mats.paint, x, 0, -1.75);
+      box(0.16, 0.14, 3.7, mats.paint, x, 1.28, 0);
+      box(0.17, 0.03, 3.72, mats.accent, x, 1.2, 0);
+      const carriage = new THREE.Group(); carriage.position.set(x, 0, -1.9); scene.add(carriage);
+      box(0.3, 0.22, 0.34, mats.darkSteel, 0, 1.1, 0, carriage);
+      box(0.06, 0.75, 0.06, mats.steel, 0, 0.66, 0, carriage);
+      const blade = makeBlade(0.36, 0, 0.3, 0); scene.remove(blade); carriage.add(blade);
+      const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 32, 1, false, 0, Math.PI), mats.paint);
+      guard.rotation.set(0, 0, Math.PI / 2); guard.rotation.order = 'ZYX'; guard.position.set(0, 0.32, 0);
+      carriage.add(guard);
+      return { carriage, blade };
+    });
+
+    // pecas ja destopadas (1,20 m + sobra) para cada tabua
+    const cutPieces = boards.map((_, i) => PIECE_LENS.map(len => {
+      const piece = buildPiece(-W + i * boardW, -W + (i + 1) * boardW, len);
+      piece.visible = false; return piece;
+    }));
+
+    // cacamba de sobras e mesa de montagem
+    const scrap = new THREE.Group(); scrap.position.set(GANG_X + 8.9, -1.0, 0); scene.add(scrap);
+    box(1.0, 0.04, 1.6, mats.paint, 0, -0.28, 0, scrap);
+    box(1.0, 0.6, 0.05, mats.paint, 0, 0, 0.8, scrap); box(1.0, 0.6, 0.05, mats.paint, 0, 0, -0.8, scrap);
+    box(0.05, 0.6, 1.6, mats.paint, 0.5, 0, 0, scrap); box(0.05, 0.6, 1.6, mats.paint, -0.5, 0, 0, scrap);
+    box(3.2, 0.08, 4.6, mats.darkSteel, PAL_X, PAL_Y - 0.04, -0.9);
+    box(3.22, 0.02, 0.03, mats.accent, PAL_X, PAL_Y + 0.01, 1.42);
+    [[-1.5, 1.3], [1.5, 1.3], [-1.5, -3.1], [1.5, -3.1]].forEach(([dx, z]) => box(0.08, 0.4, 0.08, mats.darkSteel, PAL_X + dx, -1.1, z));
+
+    // palete estilo PBR: 1,20 m x 1,00 m, montado peca por peca
+    const pallet = new THREE.Group(); pallet.position.set(PAL_X, PAL_Y, 0.1); scene.add(pallet);
+    const palletParts = [];
+    const addPart = (w, h, d, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.sawn);
+      m.castShadow = true; m.receiveShadow = true; m.visible = false;
+      m.userData.home = new THREE.Vector3(x, y, z); pallet.add(m); palletParts.push(m);
+    };
+    const T = 0.022; const BLOCK = 0.078;
+    [-0.45, 0, 0.45].forEach(z => addPart(1.2, T, 0.1, 0, T / 2, z));
+    [-0.55, 0, 0.55].forEach(x => [-0.45, 0, 0.45].forEach(z => addPart(0.1, BLOCK, 0.1, x, T + BLOCK / 2, z)));
+    [-0.55, 0, 0.55].forEach(x => addPart(0.1, T, 1.0, x, T + BLOCK + T / 2, 0));
+    for (let k = 0; k < 7; k++) addPart(1.2, T, 0.1, 0, T * 2.5 + BLOCK, -0.45 + k * 0.15);
+
     /* ---------- Serragem ---------- */
     const DUST = 900;
     const dustPos = new Float32Array(DUST * 3).fill(-999);
@@ -512,8 +566,9 @@ if (section) {
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * Math.min(1, dt * 5.5);
       if (Math.abs(target - shown) < 0.0004) shown = target;
-      const p = shown;
-      setStep(p);
+      const P = shown;
+      const p = clamp(P / LINE_END, 0, 1);
+      setStep(P);
 
       const head = track(p, headKeys);
       const speed = Math.abs(head - lastHead) / Math.max(dt, 0.001);
@@ -545,17 +600,65 @@ if (section) {
       // Miolo e tabuas
       const splitT = mode === 'tabuas' ? smooth(range(p, 0.84, 0.95)) : 0;
       boardsMix += ((mode === 'tabuas' ? 1 : 0) - boardsMix) * Math.min(1, dt * 4);
-      const exitX = GANG_X + 4.6;
+      const exitX = EXIT_X;
       boards.forEach((board, i) => {
         const { cz, cy } = board.userData;
         const spread = (i - (BOARDS - 1) / 2) * 0.86;
         const kerfGap = (gangCut >= L ? 0.01 : 0) * (i - (BOARDS - 1) / 2) * boardsMix;
         const exitT = smooth(range(p, 0.84, 0.95));
-        const x = lerp(midX, exitX + (i % 2 ? 0.18 : -0.12) * splitT, exitT);
+        const x = lerp(midX, exitX, exitT);
         const y = lerp(LOG_Y + cy, 0.1, splitT) + (mode === 'viga' ? exitT * 0.1 : 0) + Math.sin(splitT * Math.PI) * 0.18;
         const z = lerp(cz + kerfGap, spread, splitT);
         board.position.set(x, y, z);
         board.rotation.x = splitT * (Math.PI / 2);
+      });
+
+      // Destopo: carro da serra atravessa a mesa e corta todas as pecas em 1,20 m
+      const sweep = smooth(range(P, 0.66, 0.76));
+      const carriageZ = lerp(-1.95, 1.95, sweep);
+      const sep = smooth(range(P, 0.76, 0.79));
+      const slide = smooth(range(P, 0.78, 0.83));
+      let crossCutting = false;
+      boards.forEach((board, i) => {
+        const bz = board.position.z;
+        const half = mode === 'tabuas' ? 0.3 : 0.22;
+        if (sweep > 0 && sweep < 1 && carriageZ > bz - half && carriageZ < bz + half) crossCutting = true;
+        const cut = P >= 0.66 && carriageZ > bz + half;
+        board.visible = !cut;
+        cutPieces[i].forEach((piece, j) => {
+          piece.visible = cut;
+          if (!cut) return;
+          let x = START_X + PIECE_OFFS[j] + (j - 1) * 0.07 * sep;
+          let y = board.position.y; let z = bz;
+          let rx = board.rotation.x;
+          if (j === 2) {
+            // sobra: escorrega para a cacamba de reaproveitamento
+            x += slide * (GANG_X + 8.9 - x);
+            y = lerp(y, -0.95, smooth(range(P, 0.81, 0.85))) + Math.sin(slide * Math.PI) * 0.15;
+            z = lerp(z, (i - 1.5) * 0.3, slide);
+            piece.visible = P < 0.95;
+          } else {
+            // pecas de 1,20 m vao para a pilha ao lado da montagem do palete
+            const k = i * 2 + j;
+            const m = smooth(range(P, 0.82 + k * 0.004, 0.87 + k * 0.004));
+            const sx = PAL_X; const sz = -1.75 - (k % 2) * 0.62; const sy = PAL_Y + 0.05 + Math.floor(k / 2) * 0.105;
+            x = lerp(x, sx, m); y = lerp(y, sy, m) + Math.sin(m * Math.PI) * 0.6; z = lerp(z, sz, m);
+            rx = lerp(rx, Math.PI / 2, m);
+          }
+          piece.position.set(x, y, z);
+          piece.rotation.x = rx;
+        });
+      });
+      crossBlades.forEach(({ carriage, blade }) => {
+        carriage.position.z = carriageZ;
+        blade.rotation.set(0, Math.PI / 2, -now / 1000 * (crossCutting ? 30 : 10));
+      });
+
+      // Montagem do palete
+      palletParts.forEach((part, k) => {
+        const t = smooth(range(P, 0.86 + k * 0.0048, 0.89 + k * 0.0048));
+        part.visible = t > 0;
+        part.position.copy(part.userData.home); part.position.y += (1 - t) * 0.7;
       });
 
       // Linhas de corte
@@ -581,6 +684,7 @@ if (section) {
         const rate = Math.min(Math.round(speed * 10), 22);
         if (sawCutting && rate > 0) [-W, W].forEach(z => emit(SAW_X - 0.3, LOG_Y + 0.33, z, rate, -1));
         if (gangCutting && rate > 0) gangZ.forEach(z => emit(GANG_X - 0.25, LOG_Y + 0.32, z, Math.ceil(rate / 2), -1));
+        if (crossCutting) CUT_XS.forEach(x => emit(x, 0.22, carriageZ + 0.1, 6, 0.4));
       }
       for (let k = 0; k < DUST; k++) {
         if (dustLife[k] <= 0) continue;
@@ -595,21 +699,27 @@ if (section) {
       // Camera acompanha o processo
       pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3);
       pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3);
-      const focus = track(p, focusKeys);
-      const dist = narrow ? 8.4 : 7.4;
-      camera.position.set(focus - 1.8 + pointer.x * 0.7, (narrow ? 4.7 : 4.2) - pointer.y * 0.4, dist);
-      camera.lookAt(focus + 0.3, narrow ? -0.35 : -0.25, 0);
+      const focus = P <= LINE_END ? track(p, focusKeys)
+        : track(P, [[LINE_END, GANG_X + 4.6], [0.70, EXIT_X + 0.3], [0.80, EXIT_X + 0.9], [0.88, PAL_X - 0.7], [1, PAL_X - 0.2]]);
+      const close = smooth(range(P, 0.84, 0.95));
+      const dist = (narrow ? 8.4 : 7.4) * lerp(1, 0.62, close);
+      const zShift = lerp(0, -0.7, close);
+      camera.position.set(focus - 1.8 * lerp(1, 0.7, close) + pointer.x * 0.7, (narrow ? 4.7 : 4.2) * lerp(1, 0.72, close) - pointer.y * 0.4, dist + zShift);
+      camera.lookAt(focus + 0.3, lerp(narrow ? -0.35 : -0.25, PAL_Y + 0.05, close), zShift);
       sun.position.set(focus + 3, 7, 5); sun.target.position.set(focus, 0, 0);
-      warm.position.x = p < 0.5 ? SAW_X : GANG_X;
-      warm.intensity = (sawCutting || gangCutting) ? 9 : 4;
+      warm.position.x = p < 0.5 ? SAW_X : P < LINE_END ? GANG_X : P < 0.84 ? EXIT_X : PAL_X;
+      warm.intensity = (sawCutting || gangCutting || crossCutting) ? 9 : 4;
 
       // Etiquetas presas ao 3D
       const tabuas = mode === 'tabuas';
       placeLabel(labels.saw, p > 0.04 && p < 0.44, SAW_X, LOG_Y + R + 1.1, 0);
       placeLabel(labels.slab, p > 0.42 && p < 0.62, slabR.position.x, BELT_Y + 0.5, BELT_Z);
       placeLabel(labels.cant, p > 0.47 && p < 0.62, midX, LOG_Y + R + 0.15, 0);
-      placeLabel(labels.gang, p > 0.55 && p < 0.86, GANG_X, LOG_Y + R + 1.1, 0);
-      placeLabel(labels.out, p > 0.9, exitX, tabuas ? 0.7 : 1.1, 0);
+      placeLabel(labels.gang, p > 0.55 && p < 0.86 && P < LINE_END, GANG_X, LOG_Y + R + 1.1, 0);
+      placeLabel(labels.out, p > 0.9 && P < 0.645, exitX, tabuas ? 0.7 : 1.1, 0);
+      placeLabel(labels.cross, P > 0.645 && P < 0.82, (CUT_XS[0] + CUT_XS[1]) / 2, 1.65, 0);
+      placeLabel(labels.scrap, P > 0.8 && P < 0.88, GANG_X + 8.9, -0.4, 0);
+      placeLabel(labels.pallet, P > 0.9, PAL_X, PAL_Y + 0.55, 0.1);
 
       renderer.render(scene, camera);
     };

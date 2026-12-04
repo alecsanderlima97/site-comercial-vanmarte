@@ -199,7 +199,7 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 .forest-copy p:last-child{margin:0;color:#e4ebe6;max-width:460px}
 
 /* Linha de corte 3D guiada pelo scroll */
-.saw-scene{position:relative;height:560vh;background:#0a1712;color:#fff}
+.saw-scene{position:relative;height:780vh;background:#0a1712;color:#fff}
 .saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px);display:grid;grid-template-columns:minmax(260px,.62fr) 1.38fr;gap:clamp(1.2rem,3vw,3rem);align-items:center;padding:clamp(1rem,2.5vw,2.5rem) clamp(1.2rem,4vw,5rem);overflow:hidden}
 .saw-copy h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.7rem,2.6vw,2.7rem);line-height:1.06;margin:0 0 1.3rem;color:#f2c27f}
 .saw-steps{list-style:none;margin:0;padding:0;display:grid;gap:.15rem}
@@ -237,7 +237,7 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 .product-card.is-tilting::before{opacity:1}
 
 @media(max-width:760px){
-  .saw-scene{height:480vh}
+  .saw-scene{height:660vh}
   .saw-sticky{top:76px;height:calc(100svh - 76px);grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:stretch;align-items:stretch;gap:.8rem;padding:1rem 1rem 1.2rem}
   .saw-copy h2{font-size:1.35rem;margin-bottom:.6rem}
   .saw-copy .section-kicker{margin-bottom:.3rem}
