@@ -278,3 +278,9 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
   .flow-page .saw-scene.flow-scene{height:1150vh}
   .flow-page .flow-scene .saw-sticky{position:sticky;top:78px;height:calc(100vh - 78px)}
 }
+.cookie-banner{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:20;max-width:560px;margin:0 auto;padding:1rem;background:var(--white);color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 28px rgba(19,32,27,.18);font-size:.88rem}
+.cookie-banner p{margin:0}
+.cookie-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:.8rem}
+.cookie-no{background:transparent;border-color:var(--line);color:var(--ink)}
+.cookie-yes{background:var(--forest);color:#fff}
+.cookie-banner .button:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
