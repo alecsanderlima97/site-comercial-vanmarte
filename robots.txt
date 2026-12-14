@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://serrariavanmarte.com.br/sitemap.xml
