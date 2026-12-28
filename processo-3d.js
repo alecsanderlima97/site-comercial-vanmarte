@@ -2,6 +2,9 @@
    Tora -> serra dupla (2 costaneiras + miolo) -> reaproveitamento -> multisserra -> tabuas ou viga.
    Three.js fica em assets/vendor e so carrega quando a secao se aproxima da tela. */
 
+import { criarAmbiente, criarChanfro, criarContato, criarQualidade } from './cena-3d.js';
+import { criarModelos, criarTexturas, fundir } from './modelos-3d.js';
+
 const section = document.querySelector('[data-saw]');
 
 if (section) {
@@ -81,8 +84,10 @@ if (section) {
   const start = () => {
     if (started) return;
     started = true;
-    import('./assets/vendor/three-0.160.0.module.min.js')
-      .then(THREE => buildScene(THREE))
+    // a placa das maquinas usa a fonte do site, entao ela precisa estar pronta
+    const fonte = document.fonts?.load ? document.fonts.load('700 46px "Public Sans"').catch(() => {}) : null;
+    Promise.all([import('./assets/vendor/three-0.160.0.module.min.js'), fonte])
+      .then(([THREE]) => buildScene(THREE))
       .catch(fail);
   };
 
@@ -105,7 +110,7 @@ if (section) {
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -113,6 +118,10 @@ if (section) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 11, 30);
+    scene.environment = criarAmbiente(THREE, renderer, 'galpao');
+    const chanfro = criarChanfro(THREE);
+    const contato = criarContato(THREE, '2,7,5');
+    const tex = criarTexturas(THREE, renderer, HQ);
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
 
     /* ---------- Texturas procedurais ---------- */
@@ -126,31 +135,6 @@ if (section) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     };
-
-    // Casca de eucalipto: tons acinzentados/marrons com faixas longitudinais e placas descascando.
-    const barkTex = (() => {
-      const [c, g] = makeCanvas(1024, 256);
-      g.fillStyle = '#5b4a3a'; g.fillRect(0, 0, 1024, 256);
-      for (let i = 0; i < 2600; i++) {
-        const y = rand() * 256; const x = rand() * 1024;
-        const shade = rand();
-        g.fillStyle = shade > 0.55 ? `rgba(45,32,22,${0.18 + rand() * 0.3})` : `rgba(140,118,95,${0.08 + rand() * 0.16})`;
-        g.fillRect(x, y, 30 + rand() * 180, 1 + rand() * 3);
-      }
-      for (let i = 0; i < 26; i++) {
-        g.fillStyle = `rgba(${150 + rand() * 30},${128 + rand() * 24},${100 + rand() * 20},${0.14 + rand() * 0.16})`;
-        g.beginPath();
-        g.ellipse(rand() * 1024, rand() * 256, 40 + rand() * 120, 4 + rand() * 8, 0, 0, Math.PI * 2);
-        g.fill();
-      }
-      for (let i = 0; i < 260; i++) {
-        g.strokeStyle = `rgba(30,20,14,${0.3 + rand() * 0.3})`;
-        g.lineWidth = 1 + rand() * 1.5;
-        const y = rand() * 256; const x = rand() * 1024;
-        g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 40, y + rand() * 6 - 3, x + 90, y + rand() * 6 - 3, x + 130 + rand() * 120, y + rand() * 8 - 4); g.stroke();
-      }
-      return toTexture(c, 1, 2);
-    })();
 
     // Face serrada: madeira clara rosada do eucalipto com veios e marcas de serra.
     const sawnTex = (() => {
@@ -198,39 +182,37 @@ if (section) {
       const t = toTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
     })();
 
-    // Piso de concreto com grade tecnica sutil.
-    const floorTex = (() => {
-      const [c, g] = makeCanvas(512, 512);
-      g.fillStyle = '#1b2521'; g.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rand() > 0.5 ? '255,255,255' : '0,0,0'},${rand() * 0.05})`; g.fillRect(rand() * 512, rand() * 512, 2, 2); }
-      g.strokeStyle = 'rgba(198,123,56,0.16)'; g.lineWidth = 2;
-      g.strokeRect(0, 0, 512, 512);
-      g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1;
-      for (let i = 64; i < 512; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
-      return toTexture(c, 14, 14);
-    })();
+    // Piso de concreto polido: manchas de uso, poeira de madeira e juntas de dilatacao.
+    const piso = tex.chao([25, 33, 29], [47, 57, 51], [66, 58, 44], 9, 9, 0.18);
+    { const g = piso.map.image.getContext('2d'); const S = piso.map.image.width; g.setTransform(S / 512, 0, 0, S / 512, 0, 0);
+      g.fillStyle = 'rgba(6,11,9,0.8)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 0, 3, 512); g.fillStyle = 'rgba(198,123,56,0.16)'; g.fillRect(0, 3, 512, 1.5); g.fillRect(3, 0, 1.5, 512); }
 
     const labelTex = text => {
       const [c, g] = makeCanvas(512, 96);
       g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 512, 96);
-      g.font = '700 46px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 46px "Public Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = 'rgba(255,255,255,0.85)';
       g.fillText(text.split('').join(String.fromCharCode(8202)), 256, 50);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
 
     /* ---------- Materiais ---------- */
+    const casca = tex.casca(2, 2); // aqui o comprimento da tora corre no eixo u: gira a imagem
+    [casca.map, casca.bumpMap].forEach(t => { t.rotation = Math.PI / 2; });
     const mats = {
-      bark: new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.025, roughness: 0.95 }),
-      sawn: new THREE.MeshStandardMaterial({ map: sawnTex, bumpMap: sawnTex, bumpScale: 0.004, roughness: 0.78 }),
-      end: new THREE.MeshStandardMaterial({ map: endTex, bumpMap: endTex, bumpScale: 0.01, roughness: 0.85 }),
-      steel: new THREE.MeshStandardMaterial({ color: 0x9aa3a0, metalness: 0.6, roughness: 0.38 }),
-      darkSteel: new THREE.MeshStandardMaterial({ color: 0x323b38, metalness: 0.5, roughness: 0.55 }),
-      blade: new THREE.MeshStandardMaterial({ color: 0xd9dedc, metalness: 0.75, roughness: 0.22 }),
-      paint: new THREE.MeshStandardMaterial({ color: 0x1f5a40, metalness: 0.25, roughness: 0.5 }),
+      bark: new THREE.MeshStandardMaterial({ ...casca, bumpScale: 0.035, roughness: 0.92, envMapIntensity: 0.55 }),
+      sawn: new THREE.MeshStandardMaterial({ map: sawnTex, bumpMap: sawnTex, bumpScale: 0.004, roughness: 0.7, envMapIntensity: 0.5 }),
+      end: new THREE.MeshStandardMaterial({ map: endTex, bumpMap: endTex, bumpScale: 0.01, roughness: 0.82, envMapIntensity: 0.5 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0xaab2af, metalness: 0.92, roughness: 0.3 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x3a4441, metalness: 0.55, roughness: 0.55, envMapIntensity: 0.5 }),
+      blade: new THREE.MeshStandardMaterial({ color: 0xe2e6e4, metalness: 0.8, roughness: 0.28, envMapIntensity: 1.5 }),
+      paint: new THREE.MeshPhysicalMaterial({ color: 0x1f5f43, metalness: 0.1, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }),
       accent: new THREE.MeshStandardMaterial({ color: 0xc67b38, emissive: 0xc67b38, emissiveIntensity: 1.4 }),
-      belt: new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.9 }),
-      floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92 }),
+      belt: new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.78, envMapIntensity: 0.7 }),
+      floor: new THREE.MeshStandardMaterial({ ...piso, bumpScale: 0.004, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.5 }),
+      yellow: new THREE.MeshPhysicalMaterial({ color: 0xcf9a2c, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.25, envMapIntensity: 0.6 }),
+      wall: new THREE.MeshStandardMaterial({ color: 0x35423b, metalness: 0.2, roughness: 0.7, envMapIntensity: 0.5 }),
+      po: new THREE.MeshStandardMaterial({ ...tex.chao([204, 168, 120], [226, 192, 144], [214, 180, 132], 6, 2, 0.35), bumpScale: 0.006, roughness: 1, envMapIntensity: 0.4 }),
       kerf: new THREE.MeshBasicMaterial({ color: 0x1a120c })
     };
 
@@ -325,13 +307,16 @@ if (section) {
     const boards = Array.from({ length: BOARDS }, (_, i) => buildPiece(-W + i * boardW, -W + (i + 1) * boardW));
 
     /* ---------- Maquinario ---------- */
+    const { M, faixa, motor, painel, cx: peca, cil, barra } = criarModelos(THREE, { mats: { dark: mats.darkSteel, steel: mats.steel, green: mats.paint, yellow: mats.yellow, sawn: mats.sawn }, chanfro, contato, tex, HQ });
+    const estrutura = new THREE.Group(); scene.add(estrutura); // tudo que fica parado e fundido no fim
     const box = (w, h, d, mat, x, y, z, parent = scene) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const m = new THREE.Mesh(chanfro(w, h, d), mat);
       m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
     };
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mats.floor);
     floor.rotation.x = -Math.PI / 2; floor.position.y = -1.3; floor.receiveShadow = true; scene.add(floor);
+    const noChao = (w, d, x, z, forca) => contato(scene, w, d, x, -1.296, z, forca);
 
     // Roletes
     const rollers = [];
@@ -342,16 +327,32 @@ if (section) {
         r.rotation.x = Math.PI / 2; r.position.set(x, -0.07, 0); r.castShadow = true; r.receiveShadow = true;
         scene.add(r); rollers.push(r);
       }
-      box(to - from + 0.4, 0.08, 0.06, mats.darkSteel, (from + to) / 2, -0.1, width / 2 + 0.04);
-      box(to - from + 0.4, 0.08, 0.06, mats.darkSteel, (from + to) / 2, -0.1, -width / 2 - 0.04);
-      for (let x = from; x <= to + 0.01; x += 1.5) {
-        box(0.07, 1.15, 0.07, mats.darkSteel, x, -0.72, width / 2 + 0.04);
-        box(0.07, 1.15, 0.07, mats.darkSteel, x, -0.72, -width / 2 - 0.04);
-      }
+      [-1, 1].forEach(lado => {
+        const z = lado * (width / 2 + 0.04);
+        box(to - from + 0.4, 0.16, 0.05, mats.darkSteel, (from + to) / 2, -0.13, z, estrutura);
+        for (let x = from; x <= to; x += step) cil(estrutura, 0.05, 0.035, mats.steel, x, -0.07, z + lado * 0.04, 'z', 0.05, 14); // mancais
+        for (let x = from; x <= to + 0.01; x += 1.5) { box(0.08, 1.12, 0.08, mats.darkSteel, x, -0.74, z, estrutura); box(0.22, 0.025, 0.22, mats.darkSteel, x, -1.285, z, estrutura); }
+      });
+      for (let x = from; x <= to + 0.01; x += 1.5) box(0.06, 0.06, width, mats.darkSteel, x, -1.0, 0, estrutura);
     };
     addRollers(-8, -0.85, 0.42, 1.2);
     addRollers(0.85, GANG_X - 0.85, 0.42, 0.52);
     addRollers(GANG_X + 0.85, GANG_X + 2.2, 0.42, 0.52);
+
+    // Galpao ao fundo: colunas, parede de telha, luminarias e pilhas de tabuas prontas
+    for (let x = -10; x <= 24; x += 4.25) { peca(estrutura, 0.26, 7, 0.26, mats.paint, x, 2.2, -5.6); peca(estrutura, 0.6, 0.3, 0.6, mats.wall, x, -1.15, -5.6); peca(estrutura, 0.12, 0.16, 9, mats.paint, x, 5.2, -2); }
+    for (let x = -11; x <= 25; x += 0.42) peca(estrutura, 0.2, 5.2, 0.06, mats.wall, x, 1.6, -7.2); peca(estrutura, 37, 5.2, 0.05, mats.wall, 7, 1.6, -7.26); peca(estrutura, 37, 0.7, 0.16, mats.darkSteel, 7, -0.95, -7.16);
+    for (let x = -7.9; x <= 22; x += 4.25) { peca(estrutura, 1.5, 0.1, 0.24, mats.darkSteel, x, 3.55, -5.2); peca(estrutura, 1.42, 0.03, 0.18, M.farol, x, 3.49, -5.2); }
+    { const pilhas = [[-6.2, 7], [-1.9, 5], [2.3, 8], [6.6, 4], [15.2, 7], [19.4, 6]]; const tabuas = new THREE.InstancedMesh(chanfro(3, 0.075, 0.2), mats.sawn, 300); const d = new THREE.Object3D(); let k = 0;
+      pilhas.forEach(([x, camadas]) => { for (let c = 0; c < camadas; c++) { for (let i = 0; i < 6; i++) { d.position.set(x + (rand() - 0.5) * 0.05, -1.16 + c * 0.125, -4.6 + i * 0.215); d.rotation.y = (rand() - 0.5) * 0.008; d.updateMatrix(); tabuas.setMatrixAt(k++, d.matrix); } [-1, 1].forEach(l => peca(estrutura, 0.08, 0.05, 1.3, mats.sawn, x + l, -1.222 + c * 0.125, -4.06)); } noChao(3.8, 2.1, x, -4.06, 0.7); });
+      tabuas.count = k; tabuas.castShadow = tabuas.receiveShadow = true; scene.add(tabuas); }
+
+    // Serragem acumulada no piso, embaixo das serras
+    [[0, 0.1, 1.5, 1.2, 0.2], [GANG_X, 0, 1.2, 0.9, 0.16], [0.7, 0.85, 0.7, 0.4, 0.07], [GANG_X - 0.9, 0.5, 0.6, 0.4, 0.06]].forEach(([x, z, w, d, h]) => {
+      const anel = new THREE.ConeGeometry(1, 1, 56, 16, true); const pos = anel.attributes.position;
+      for (let i = 0; i < pos.count; i++) { const t = 0.5 - pos.getY(i); const a = Math.atan2(pos.getZ(i), pos.getX(i)); const r = 1 + (Math.sin(a * 3 + x) * 0.05 + Math.sin(a * 7 + z) * 0.025) * t; pos.setXYZ(i, pos.getX(i) * r, Math.pow(Math.cos(t * Math.PI / 2), 1.8), pos.getZ(i) * r); }
+      anel.computeVertexNormals(); const m = new THREE.Mesh(anel, mats.po); m.scale.set(w * 0.6, h, d * 0.6); m.position.set(x, -1.298, z); m.receiveShadow = true; scene.add(m);
+    });
 
     // Mesa de saida para tabuas
     box(5.6, 0.1, 3.0, mats.darkSteel, GANG_X + 5.4, -0.05, 0);
@@ -383,6 +384,12 @@ if (section) {
       chips.setMatrixAt(i, dummy.matrix);
     }
     chips.castShadow = true; bin.add(chips);
+
+    // Sombras de contato sob a linha, as esteiras, a mesa e as cacambas
+    noChao(9, 2.6, -4.4, 0, 0.5); noChao(8.4, 1.9, 4, 0, 0.45); noChao(6.8, 4.4, GANG_X + 5.4, 0, 0.6);
+    [-1, 1].forEach(side => noChao(6.6, 1.7, 3.7, side * BELT_Z, 0.6));
+    noChao(2, 1.8, 7.15, BELT_Z, 0.85); noChao(1.9, 2.5, GANG_X + 8.9, 0, 0.85); noChao(4.3, 5.7, GANG_X + 11.4, -0.9, 0.7);
+    [0, GANG_X].forEach(x => [-1, 1].forEach(side => noChao(2.2, 0.9, x, side * 0.78, 0.75)));
 
     // Lamina circular com dentes
     const bladeGeometry = radius => {
@@ -416,8 +423,20 @@ if (section) {
         box(0.18, hoodY + 1.3, 0.18, mats.paint, -0.62, (hoodY - 1.3) / 2, side * (width / 2 - 0.09), m);
         box(0.18, hoodY + 1.3, 0.18, mats.paint, 0.62, (hoodY - 1.3) / 2, side * (width / 2 - 0.09), m);
       });
-      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 24), mats.darkSteel);
-      motor.rotation.z = Math.PI / 2; motor.position.set(0, hoodY + 0.68, 0); motor.castShadow = true; m.add(motor);
+      const meio = width / 2;
+      motor(m, -0.12, hoodY + 0.76, -meio * 0.3, 0.22, 0.62); // motor, protecao da correia e tampa de inspecao
+      peca(m, 0.16, 0.98, 0.44, mats.yellow, 0.66, hoodY + 0.42, -meio * 0.3); [-0.12, 0.12].forEach(d => cil(m, 0.022, 0.03, mats.steel, 0.75, hoodY + 0.42 + d * 3, -meio * 0.3, 'x'));
+      peca(m, 0.5, 0.03, 0.4, mats.darkSteel, 0.1, hoodY + 0.51, meio * 0.45); barra(m, [0, hoodY + 0.56, meio * 0.45], [0.2, hoodY + 0.56, meio * 0.45], 0.014, mats.steel);
+      peca(m, 1.46, 0.1, width - 0.02, mats.darkSteel, 0, hoodY - 0.05, 0);
+      [-1, 1].forEach(l => { faixa(m, 1.44, 0.08, 0, hoodY - 0.05, l * (meio - 0.004), l > 0 ? 0 : Math.PI); faixa(m, width - 0.04, 0.08, l * 0.736, hoodY - 0.05, 0, l * Math.PI / 2); });
+      [-1, 1].forEach(a => [-1, 1].forEach(l => { // sapatas chumbadas
+        const z = l * (meio - 0.09); peca(m, 0.36, 0.035, 0.36, mats.darkSteel, a * 0.62, -1.28, z);
+        [-1, 1].forEach(b => [-1, 1].forEach(c => cil(m, 0.018, 0.05, mats.steel, a * 0.62 + b * 0.13, -1.25, z + c * 0.13, 'y', 0.018, 8)));
+      }));
+      [-1, 1].forEach(l => peca(m, 1.1, 0.09, 0.09, mats.paint, 0, -0.95, l * (meio - 0.09)));
+      for (let i = 0; i < 11; i++) peca(m, 0.014, 0.72, 0.014, mats.yellow, -0.5 + i * 0.1, -0.56, -meio + 0.09); [-0.2, -0.92].forEach(y => peca(m, 1.06, 0.03, 0.03, mats.yellow, 0, y, -meio + 0.09));
+      cil(m, 0.13, 1.5, mats.steel, -0.42, hoodY + 1.15, meio * 0.35, 'y', 0.13, 24); [0.5, 1.2].forEach(y => cil(m, 0.15, 0.05, mats.steel, -0.42, hoodY + y, meio * 0.35, 'y', 0.15, 24)); // captacao de po
+      painel(m, x === SAW_X ? -1.25 : 1.2, -1.3, meio + 0.3, 1.25); fundir(THREE, m);
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.24), new THREE.MeshBasicMaterial({ map: labelTex(name), transparent: true }));
       plate.position.set(0, hoodY + 0.27, width / 2 + 0.005); m.add(plate);
       return m;
@@ -489,6 +508,8 @@ if (section) {
     [-0.55, 0, 0.55].forEach(x => addPart(0.1, T, 1.0, x, T + BLOCK + T / 2, 0));
     for (let k = 0; k < 7; k++) addPart(1.2, T, 0.1, 0, T * 2.5 + BLOCK, -0.45 + k * 0.15);
 
+    fundir(THREE, estrutura); fundir(THREE, bin); fundir(THREE, scrap);
+
     /* ---------- Serragem ---------- */
     const DUST = 900;
     const dustPos = new Float32Array(DUST * 3).fill(-999);
@@ -509,10 +530,10 @@ if (section) {
     };
 
     /* ---------- Luzes ---------- */
-    scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 1.1));
-    const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+    scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 0.7));
+    const sun = new THREE.DirectionalLight(0xffedd2, 2.9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
+    sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);
@@ -542,6 +563,8 @@ if (section) {
     resize();
     window.addEventListener('resize', resize);
 
+    const ajustarQualidade = criarQualidade(renderer, sun, resize);
+
     /* ---------- Linha do tempo ---------- */
     const headKeys = [[0, -4.4], [0.12, -0.25], [0.40, L + 0.75], [0.54, GANG_X - 1.4], [0.62, GANG_X - 0.05], [0.84, GANG_X + L + 0.75], [1, GANG_X + L + 1.9]];
     const focusKeys = [[0, -1.6], [0.12, -0.5], [0.40, 1.4], [0.54, 3.0], [0.62, GANG_X - 1.2], [0.84, GANG_X + 1.4], [1, GANG_X + 4.6]];
@@ -564,6 +587,7 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
+      ajustarQualidade(now - last);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * Math.min(1, dt * 5.5);
       if (Math.abs(target - shown) < 0.0004) shown = target;

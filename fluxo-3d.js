@@ -2,6 +2,9 @@
    floresta -> carregamento -> transporte -> patio -> serraria -> cavaco e po -> pacotes -> expedicao -> cliente.
    Ilustracao representativa: maquinas e layout simplificados. */
 
+import { criarAmbiente, criarChanfro, criarContato, criarQualidade, cupula } from './cena-3d.js';
+import { criarModelos, criarRuido, criarTexturas, fundir } from './modelos-3d.js';
+
 const section = document.querySelector('[data-flow]');
 
 if (section) {
@@ -51,7 +54,9 @@ if (section) {
   let started = false;
   const start = () => {
     if (started) return; started = true;
-    import('./assets/vendor/three-0.160.0.module.min.js').then(build).catch(fail);
+    // as placas da cena sao desenhadas com a fonte do site, entao ela precisa estar pronta
+    const fonte = document.fonts?.load ? document.fonts.load('700 58px "Public Sans"').catch(() => {}) : null;
+    Promise.all([import('./assets/vendor/three-0.160.0.module.min.js'), fonte]).then(([THREE]) => build(THREE)).catch(fail);
   };
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '120% 0px' });
@@ -73,6 +78,15 @@ if (section) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(SKY);
     scene.fog = new THREE.Fog(SKY, 26, 70);
+    scene.environment = criarAmbiente(THREE, renderer, 'campo');
+    const ceu = cupula(THREE, 120, 0x86aec6, SKY, SKY); scene.add(ceu);
+    const chanfro = criarChanfro(THREE);
+    const contato = criarContato(THREE, '20,16,8');
+    const tex = criarTexturas(THREE, renderer, HQ);
+    const ruido = criarRuido(41);
+    // serras ao longe, acompanhando a camera como o ceu
+    const serras = new THREE.Mesh(new THREE.CylinderGeometry(110, 110, 18, 64, 1, true), new THREE.MeshBasicMaterial({ map: tex.serras('#b9c9c0', [['#a3b8ba', 196, 150, 4], ['#8da79f', 208, 112, 6], ['#748f78', 218, 62, 12]]), side: THREE.BackSide, transparent: true, fog: false, toneMapped: false, depthWrite: false }));
+    serras.position.y = 5; serras.renderOrder = -1; ceu.add(serras);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
 
     /* ---------- Texturas procedurais ---------- */
@@ -86,15 +100,6 @@ if (section) {
     };
     const noise = (g, w, h, n, color, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${color},${rand() * a})`; g.fillRect(rand() * w, rand() * h, 2, 2); } };
 
-    const barkTex = (() => {
-      const [c, g] = makeCanvas(512, 256);
-      g.fillStyle = '#6b5a48'; g.fillRect(0, 0, 512, 256);
-      for (let i = 0; i < 1600; i++) {
-        g.fillStyle = rand() > 0.5 ? `rgba(45,32,22,${0.15 + rand() * 0.3})` : `rgba(160,140,115,${0.08 + rand() * 0.18})`;
-        g.fillRect(rand() * 512, rand() * 256, 20 + rand() * 120, 1 + rand() * 3);
-      }
-      return toTex(c, 1, 2);
-    })();
     const sawnTex = (() => {
       const [c, g] = makeCanvas(512, 128);
       g.fillStyle = '#e0bd93'; g.fillRect(0, 0, 512, 128);
@@ -107,32 +112,30 @@ if (section) {
       noise(g, 512, 128, 900, '110,70,40', 0.15);
       return toTex(c, 1, 1);
     })();
-    const endTex = (() => {
-      const S = 256; const [c, g] = makeCanvas(S, S); const cx = S / 2;
-      g.fillStyle = '#3f2f22'; g.fillRect(0, 0, S, S);
-      g.fillStyle = '#dcb27f'; g.beginPath(); g.arc(cx, cx, cx * 0.92, 0, Math.PI * 2); g.fill();
-      for (let r = 4; r < cx * 0.9; r += 3 + rand() * 4) { g.strokeStyle = `rgba(160,100,58,${0.3 + rand() * 0.3})`; g.lineWidth = 1; g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.stroke(); }
+    const endTex = (() => { // topo da tora: casca, alburno claro, cerne, aneis e rachaduras de secagem
+      const S = 512; const [c, g] = makeCanvas(S, S); const cx = S / 2; const R = S / 2;
+      const circ = (r, cor) => { g.fillStyle = cor; g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.fill(); };
+      g.fillStyle = '#4a3828'; g.fillRect(0, 0, S, S); circ(R * 0.94, '#e2c295'); circ(R * 0.7, '#cf9d6c');
+      for (let r = 5; r < R * 0.92; r += 4 + rand() * 5) {
+        g.strokeStyle = r < R * 0.7 ? `rgba(135,78,44,${0.25 + rand() * 0.3})` : `rgba(176,126,78,${0.25 + rand() * 0.25})`; g.lineWidth = 0.8 + rand() * 1.6; g.beginPath();
+        for (let a = 0; a < 6.3; a += 0.08) { const j = r + Math.sin(a * 3 + r * 0.06) * r * 0.02; a ? g.lineTo(cx + Math.cos(a) * j, cx + Math.sin(a) * j) : g.moveTo(cx + j, cx); }
+        g.closePath(); g.stroke();
+      }
+      for (let i = 0; i < 11; i++) { const a = rand() * 6.28; const r0 = R * rand() * 0.3; const r1 = r0 + R * (0.2 + rand() * 0.4); g.strokeStyle = 'rgba(62,36,20,0.6)'; g.lineWidth = 1 + rand() * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cx + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a + 0.05) * r1, cx + Math.sin(a + 0.05) * r1); g.stroke(); }
+      noise(g, S, S, 2500, '80,50,30', 0.18);
       const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
     })();
-    const grassTex = (() => {
-      const [c, g] = makeCanvas(512, 512);
-      g.fillStyle = '#4a5f36'; g.fillRect(0, 0, 512, 512);
-      noise(g, 512, 512, 14000, '30,45,20', 0.35); noise(g, 512, 512, 8000, '140,150,80', 0.25);
-      return toTex(c, 30, 30);
-    })();
-    const yardTex = (() => {
-      const [c, g] = makeCanvas(512, 512);
-      g.fillStyle = '#a8957a'; g.fillRect(0, 0, 512, 512);
-      noise(g, 512, 512, 16000, '70,55,40', 0.25); noise(g, 512, 512, 6000, '230,220,200', 0.2);
-      return toTex(c, 14, 6);
-    })();
-    const roadTex = (() => {
-      const [c, g] = makeCanvas(512, 128);
-      g.fillStyle = '#3c3a37'; g.fillRect(0, 0, 512, 128);
-      noise(g, 512, 128, 6000, '0,0,0', 0.3); noise(g, 512, 128, 3000, '200,200,200', 0.12);
-      g.fillStyle = 'rgba(235,225,190,0.8)'; for (let x = 0; x < 512; x += 64) g.fillRect(x, 62, 34, 4);
-      return toTex(c, 36, 1);
-    })();
+    const sawnV = sawnTex.clone(); sawnV.rotation = Math.PI / 2; sawnV.needsUpdate = true; // veio no comprimento da peca
+    // borda irregular do patio e do acostamento, para a terra se misturar ao pasto
+    const bordaTex = (w, h, mx, my) => {
+      const [c, g] = makeCanvas(w, h); const W = c.width; const H = c.height; const d = g.createImageData(W, H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const u = x / W; const v = y / H; const n = ruido.camadas(u, v, Math.round(w / 12), Math.max(2, Math.round(h / 12)), 3) * 1.5;
+        const k = clamp(Math.min(Math.min(u, 1 - u) / mx, Math.min(v, 1 - v) / my) * 1.6 - n * 0.9, 0, 1) * 255; const i = (y * W + x) * 4;
+        d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255;
+      }
+      g.putImageData(d, 0, 0); return tex.textura(c, false);
+    };
     const chipTex = (() => {
       const [c, g] = makeCanvas(256, 256);
       g.fillStyle = '#c9a272'; g.fillRect(0, 0, 256, 256);
@@ -163,51 +166,66 @@ if (section) {
     const signTex = (text, bg = '#0c382a', fg = '#f2c27f') => {
       const [c, g] = makeCanvas(512, 128);
       g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
-      g.font = '700 58px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.strokeStyle = fg; g.globalAlpha = 0.45; g.lineWidth = 3; g.strokeRect(9, 9, 494, 110); g.globalAlpha = 1;
+      g.font = '700 58px "Public Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = fg; g.fillText(text, 256, 66);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
 
-    const std = o => new THREE.MeshStandardMaterial(o);
+    // metal reflete o ambiente por inteiro; madeira, terra e folha so um pouco
+    const std = o => new THREE.MeshStandardMaterial({ envMapIntensity: o.metalness ? 1 : 0.45, ...o });
+    const pintura = cor => new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.05, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.25, envMapIntensity: 0.55 });
     const mats = {
-      bark: std({ map: barkTex, roughness: 0.95 }),
+      bark: std({ ...tex.casca(1, 2), bumpScale: 0.035, roughness: 0.95 }),
       sawn: std({ map: sawnTex, roughness: 0.8 }),
+      sawnV: std({ map: sawnV, roughness: 0.8 }),
       end: std({ map: endTex, roughness: 0.85 }),
-      leaf: std({ color: 0x4f7a43, roughness: 0.9, flatShading: true }),
-      leafDark: std({ color: 0x3b6435, roughness: 0.9, flatShading: true }),
-      trunk: std({ color: 0xb9a68e, roughness: 0.9 }),
-      grass: std({ map: grassTex, roughness: 1 }),
-      yard: std({ map: yardTex, roughness: 1 }),
-      road: std({ map: roadTex, roughness: 0.95 }),
-      steel: std({ color: 0x9aa3a0, metalness: 0.55, roughness: 0.4 }),
-      dark: std({ color: 0x2c3431, metalness: 0.4, roughness: 0.6 }),
+      trunk: std({ ...tex.eucalipto(), bumpScale: 0.02, roughness: 0.85 }),
+      grass: std({ ...tex.chao([58, 72, 40], [104, 116, 62], [126, 118, 78], 31, 14, 0.42), bumpScale: 0.03, roughness: 1, vertexColors: true }),
+      yard: std({ ...tex.chao([146, 122, 94], [184, 160, 128], [160, 130, 98], 11, 4, 0.22), bumpScale: 0.015, roughness: 1, alphaMap: bordaTex(512, 176, 0.05, 0.13), transparent: true, depthWrite: false }),
+      shoulder: std({ ...tex.chao([112, 94, 70], [166, 144, 112], [138, 112, 80], 30, 1, 0.3), roughness: 1, alphaMap: bordaTex(1024, 64, 0.001, 0.34), transparent: true, depthWrite: false }),
+      road: std({ ...tex.asfalto(11), bumpScale: 0.012, roughness: 0.88 }),
+      steel: std({ color: 0xa9b1ae, metalness: 0.9, roughness: 0.32 }),
+      dark: std({ color: 0x323a37, metalness: 0.4, roughness: 0.58, envMapIntensity: 0.5 }),
       tire: std({ color: 0x1b1b1b, roughness: 0.9 }),
-      green: std({ color: 0x1f5a40, metalness: 0.2, roughness: 0.55 }),
-      yellow: std({ color: 0xc9962e, metalness: 0.2, roughness: 0.5 }),
-      cabWhite: std({ color: 0xe8e6df, metalness: 0.2, roughness: 0.45 }),
-      glass: std({ color: 0x1d2b2e, metalness: 0.6, roughness: 0.15 }),
+      green: pintura(0x1f5f43),
+      yellow: pintura(0xcf9a2c),
+      cabWhite: pintura(0xe6e4dc),
+      glass: std({ color: 0x7d99a3, metalness: 0.95, roughness: 0.06, envMapIntensity: 1.1 }),
       accent: std({ color: 0xc67b38, emissive: 0xc67b38, emissiveIntensity: 0.6 }),
       roof: std({ color: 0x8d9a96, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
-      wall: std({ color: 0xd8d2c4, roughness: 0.85 }),
-      chips: std({ map: chipTex, roughness: 1 }),
-      dust: std({ map: dustTex, roughness: 1 }),
+      wall: std({ color: 0xd8d2c4, roughness: 0.8 }),
+      concrete: std({ color: 0xa8a59b, roughness: 0.95 }),
+      chips: std({ map: chipTex, bumpMap: chipTex, bumpScale: 0.05, roughness: 1 }),
+      dust: std({ map: dustTex, bumpMap: dustTex, bumpScale: 0.02, roughness: 1 }),
       bundleSide: std({ map: bundleSideTex, roughness: 0.85 }),
       bundleEnd: std({ map: bundleEndTex, roughness: 0.85 }),
-      blade: std({ color: 0xdfe3e1, metalness: 0.7, roughness: 0.25 }),
+      blade: std({ color: 0xe2e6e4, metalness: 1, roughness: 0.2 }),
       belt: std({ color: 0x23282b, roughness: 0.9 })
     };
 
     const add = (mesh, parent = scene) => { mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh; };
-    const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), parent); m.position.set(x, y, z); return m; };
+    const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = add(new THREE.Mesh(chanfro(w, h, d), mat), parent); m.position.set(x, y, z); return m; };
     const cyl = (rt, rb, h, mat, x, y, z, parent = scene, seg = 18) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat), parent); m.position.set(x, y, z); return m; };
     const plane = (w, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
 
+    const { caminhao, carregadeira, colheitadeira, empilhadeira, grua, faixa, motor, painel, cx: peca, barra, copa, capim, folha, M } = criarModelos(THREE, { mats, chanfro, contato, tex, HQ });
+    const naCena = g => { scene.add(g); return g; };
+
     /* ---------- Mundo ---------- */
     const ROAD_Z = 0.9;
-    plane(260, 120, mats.grass, 20, 0, -10);
-    const yardPlane = plane(64, 22, mats.yard, 36, 0.01, -8);
-    yardPlane.material.map.repeat.set(16, 6);
-    const road = plane(150, 3.4, mats.road, 20, 0.02, ROAD_Z);
+    const pasto = plane(260, 120, mats.grass, 20, 0, -10);
+    pasto.geometry = new THREE.PlaneGeometry(260, 120, 130, 60);
+    { // manchas grandes de tom, para o pasto nao parecer um tapete repetido
+      const pos = pasto.geometry.attributes.position; const cor = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { const n = ruido.camadas(pos.getX(i) / 260 + 0.5, pos.getY(i) / 120 + 0.5, 14, 7, 4); const k = 0.72 + n * 0.5; cor.set([k * (0.9 + n * 0.2), k, k * 0.92], i * 3); }
+      pasto.geometry.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+    }
+    plane(64, 22, mats.yard, 36, 0.01, -8);
+    plane(150, 5.4, mats.shoulder, 20, 0.014, ROAD_Z).renderOrder = 0.5;
+    plane(150, 3.4, mats.road, 20, 0.022, ROAD_Z);
+
+    const noChao = (w, d, x, z, forca, pai = scene) => contato(pai, w, d, x, 0.035, z, forca);
 
     // Floresta de eucalipto (instanciada)
     const trees = [];
@@ -223,110 +241,56 @@ if (section) {
     }
     for (let x = -22; x <= 4; x += 3.2) { pushTree(x + rand(), -4.5 - rand() * 6); pushTree(x + rand(), 5.5 + rand() * 6); }
     for (let x = 50; x <= 78; x += 3.5) pushTree(x + rand(), -14 - rand() * 5);
-    const trunkGeo = new THREE.CylinderGeometry(0.7, 1, 1, 8); trunkGeo.translate(0, 0.5, 0);
-    const crownGeo = new THREE.IcosahedronGeometry(1, 1);
+    const trunkGeo = new THREE.CylinderGeometry(0.55, 1, 1, HQ ? 12 : 8); trunkGeo.translate(0, 0.5, 0);
+    const crownGeo = copa(HQ ? 26 : 15); const folhas = folha(tex.folhagem('eucalipto')); const tom = new THREE.Color();
     const trunks = new THREE.InstancedMesh(trunkGeo, mats.trunk, trees.length);
-    const crowns = new THREE.InstancedMesh(crownGeo, mats.leaf, trees.length * 2);
+    const crowns = new THREE.InstancedMesh(crownGeo, folhas, trees.length * 2);
     const dummy = new THREE.Object3D();
     trees.forEach((t, i) => {
       dummy.position.set(t.x, 0, t.z); dummy.rotation.set(0, rand() * 3, 0); dummy.scale.set(t.r, t.h, t.r); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-      [[0.78, 1.1], [0.93, 0.8]].forEach(([hf, s], j) => {
-        dummy.position.set(t.x + (rand() - 0.5) * 0.4, t.h * hf, t.z + (rand() - 0.5) * 0.4);
-        dummy.scale.set(s * (1 + rand() * 0.4), s * 1.7, s * (1 + rand() * 0.4)); dummy.updateMatrix(); crowns.setMatrixAt(i * 2 + j, dummy.matrix);
+      [[0.8, 1.05, 1.75], [0.96, 0.78, 1.35]].forEach(([hf, s, sy], j) => {
+        dummy.position.set(t.x + (rand() - 0.5) * 0.4, t.h * hf, t.z + (rand() - 0.5) * 0.4); dummy.rotation.set(0, rand() * 6, 0);
+        dummy.scale.set(s * (1 + rand() * 0.4), sy, s * (1 + rand() * 0.4)); dummy.updateMatrix(); crowns.setMatrixAt(i * 2 + j, dummy.matrix);
+        crowns.setColorAt(i * 2 + j, tom.setHSL(0.22 + rand() * 0.06, 0.12 + rand() * 0.16, 0.8 + rand() * 0.2));
       });
     });
-    trunks.castShadow = crowns.castShadow = true; trunks.receiveShadow = true;
+    trunks.castShadow = crowns.castShadow = true; trunks.receiveShadow = crowns.receiveShadow = true;
     scene.add(trunks, crowns);
     // tocos (arvores ja colhidas) na clareira
-    for (let i = 0; i < 26; i++) {
-      const x = -38 + rand() * 15; const z = -4.5 + rand() * 9.5;
-      if (Math.abs(z - ROAD_Z) < 2.4) continue;
-      cyl(0.18, 0.2, 0.3, mats.trunk, x, 0.15, z, scene, 10);
-    }
+    const tocos = []; for (let i = 0; i < 26; i++) { const x = -38 + rand() * 15; const z = -4.5 + rand() * 9.5; if (Math.abs(z - ROAD_Z) >= 2.4) tocos.push([x, z]); }
+    const tocoMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.22, 0.3, 14), [mats.bark, mats.end, mats.end], tocos.length);
+    tocos.forEach(([x, z], i) => { dummy.position.set(x, 0.13, z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.setScalar(0.85 + rand() * 0.4); dummy.updateMatrix(); tocoMesh.setMatrixAt(i, dummy.matrix); });
+    tocoMesh.castShadow = tocoMesh.receiveShadow = true; scene.add(tocoMesh);
+    // touceiras de capim na beira da estrada e na clareira; pedras e galhos soltos
+    const noPatio = (x, z) => x > 4.5 && x < 67.5 && z < 3.1;
+    const espalhar = (geo, mat, n, escala, cor) => {
+      const m = new THREE.InstancedMesh(geo, mat, n); let k = 0;
+      for (let t = 0; k < n && t < n * 6; t++) {
+        const x = -46 + rand() * 122; const z = -5.5 + Math.pow(rand(), 0.8) * 15;
+        if (Math.abs(z - ROAD_Z) < 2.25 || noPatio(x, z)) continue;
+        dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * 6, 0); escala(dummy.scale); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); m.setColorAt(k++, cor());
+      }
+      m.count = k; m.receiveShadow = true; scene.add(m); return m;
+    };
+    espalhar(capim(), folha(tex.folhagem('capim')), HQ ? 3600 : 900, e => e.set(0.45 + rand() * 0.6, 0.16 + rand() * 0.3, 0.45 + rand() * 0.6), () => tom.setHSL(0.17 + rand() * 0.07, 0.25 + rand() * 0.2, 0.6 + rand() * 0.25));
+    espalhar(new THREE.DodecahedronGeometry(1, 0), std({ color: 0xffffff, roughness: 0.95, flatShading: true }), 130, e => { const k = 0.03 + rand() * 0.07; e.set(k * 1.5, k, k); }, () => tom.setHSL(0.09, 0.14, 0.1 + rand() * 0.14)).castShadow = true;
+    espalhar(new THREE.CylinderGeometry(0.018, 0.03, 1, 5).rotateZ(Math.PI / 2).translate(0, 0.03, 0), std({ color: 0xffffff, roughness: 1 }), 150, e => e.set(0.3 + rand() * 0.9, 1, 1), () => tom.setHSL(0.07, 0.32, 0.05 + rand() * 0.08));
 
     /* ---------- Toras ---------- */
     const LOG_R = 0.22; const LOG_L = 3.0;
-    const logGeo = new THREE.CylinderGeometry(LOG_R, LOG_R, LOG_L, 22); logGeo.rotateZ(Math.PI / 2);
+    const logGeo = new THREE.CylinderGeometry(LOG_R, LOG_R, LOG_L, HQ ? 32 : 20); logGeo.rotateZ(Math.PI / 2);
     const makeLog = () => add(new THREE.Mesh(logGeo, [mats.bark, mats.end, mats.end]));
 
     /* ---------- Veiculos ---------- */
-    const wheel = (parent, x, z, r = 0.45, w = 0.34) => {
-      const g = new THREE.Group(); g.position.set(x, r, z); parent.add(g);
-      const t = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 20), mats.tire), g); t.rotation.x = Math.PI / 2;
-      const hub = add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, w + 0.02, 12), mats.steel), g); hub.rotation.x = Math.PI / 2;
-      return g;
-    };
-    const makeTruck = (kind, cabMat) => {
-      const g = new THREE.Group(); scene.add(g);
-      const wheels = [];
-      box(6.4, 0.28, 1.4, mats.dark, 0, 0.78, 0, g);
-      const cab = new THREE.Group(); cab.position.set(2.65, 0, 0); g.add(cab);
-      box(1.4, 1.55, 2.1, cabMat, 0, 1.75, 0, cab);
-      box(0.05, 0.6, 1.8, mats.glass, 0.71, 2.05, 0, cab);
-      box(1.1, 0.05, 2.12, mats.accent, -0.1, 1.0, 0, cab);
-      [[2.4, 1], [-1.0, 1], [-2.0, 1]].forEach(([x]) => [-1, 1].forEach(s => wheels.push(wheel(g, x, s * 0.95))));
-      const load = new THREE.Group(); g.add(load);
-      if (kind === 'toras') {
-        [-2.4, -0.8, 0.8].forEach(x => {
-          box(0.16, 0.16, 2.0, mats.dark, x, 1.0, 0, g);
-          [-1, 1].forEach(s => box(0.1, 1.4, 0.1, mats.dark, x, 1.75, s * 0.95, g));
-        });
-        box(0.2, 1.6, 2.1, mats.dark, 1.75, 1.7, 0, g);
-      } else if (kind === 'carroceria') {
-        box(4.8, 0.14, 2.3, mats.green, -0.5, 1.0, 0, g);
-        [-1, 1].forEach(s => box(4.8, 0.3, 0.06, mats.green, -0.5, 1.2, s * 1.13, g));
-        box(0.08, 0.9, 2.3, mats.green, 1.86, 1.5, 0, g);
-      } else {
-        box(4.4, 0.1, 2.2, mats.yellow, -0.6, 1.05, 0, g);
-        [-1, 1].forEach(s => box(4.4, 1.1, 0.08, mats.yellow, -0.6, 1.6, s * 1.08, g));
-        box(0.08, 1.1, 2.2, mats.yellow, -2.8, 1.6, 0, g); box(0.08, 1.3, 2.2, mats.yellow, 1.6, 1.7, 0, g);
-        const heap = add(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), kind === 'cavaco' ? mats.chips : mats.dust), load);
-        heap.scale.set(2.1, 0.001, 1.0); heap.position.set(-0.6, 1.1, 0);
-        g.userData.heap = heap;
-      }
-      g.userData.wheels = wheels; g.userData.load = load;
-      return g;
-    };
+    const makeTruck = (kind, cabMat) => naCena(caminhao(kind, cabMat));
     const driveTruck = (t, x, z) => {
       const dx = x - t.position.x;
       t.position.set(x, 0, z);
       t.userData.wheels.forEach(w => { w.rotation.z -= dx / 0.45; });
     };
 
-    const makeLoader = (withGrapple) => {
-      const g = new THREE.Group(); scene.add(g);
-      box(2.6, 0.9, 1.6, mats.yellow, -0.3, 1.1, 0, g);
-      box(1.0, 1.1, 1.3, mats.yellow, -0.3, 2.1, 0, g);
-      box(0.05, 0.6, 1.1, mats.glass, 0.21, 2.2, 0, g);
-      [[0.8, 0.62], [-1.3, 0.62]].forEach(([x, r]) => [-1, 1].forEach(s => wheel(g, x, s * 0.85, r, 0.42)));
-      const arm = new THREE.Group(); arm.position.set(0.6, 1.2, 0); g.add(arm);
-      [-1, 1].forEach(s => box(1.8, 0.16, 0.14, mats.yellow, 0.9, 0, s * 0.55, arm));
-      const tool = new THREE.Group(); tool.position.set(1.85, 0, 0); arm.add(tool);
-      if (withGrapple) {
-        box(0.12, 0.8, 1.5, mats.dark, 0, -0.1, 0, tool);
-        [-0.5, 0, 0.5].forEach(z => box(0.6, 0.08, 0.08, mats.dark, 0.3, -0.45, z, tool));
-      } else {
-        box(0.08, 0.7, 1.7, mats.dark, 0.35, -0.3, 0, tool); box(0.7, 0.08, 1.7, mats.dark, 0.05, -0.62, 0, tool);
-        const fill = add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mats.chips), tool);
-        fill.scale.set(0.7, 0.6, 1.6); fill.position.set(0.05, -0.58, 0); g.userData.fill = fill;
-      }
-      g.userData.arm = arm;
-      return g;
-    };
-
-    const makeForklift = () => {
-      const g = new THREE.Group(); scene.add(g);
-      box(1.6, 0.8, 1.1, mats.yellow, -0.3, 0.75, 0, g);
-      box(0.9, 0.08, 1.1, mats.dark, -0.4, 2.0, 0, g);
-      [-1, 1].forEach(s => box(0.06, 1.2, 0.06, mats.dark, -0.75, 1.4, s * 0.5, g));
-      [[0.3, 0.35], [-0.8, 0.35]].forEach(([x, r]) => [-1, 1].forEach(s => wheel(g, x, s * 0.5, r, 0.22)));
-      const mast = new THREE.Group(); mast.position.set(0.6, 0, 0); g.add(mast);
-      [-1, 1].forEach(s => box(0.08, 2.4, 0.08, mats.dark, 0, 1.2, s * 0.35, mast));
-      const carriage = new THREE.Group(); mast.add(carriage);
-      [-1, 1].forEach(s => box(1.1, 0.05, 0.12, mats.steel, 0.55, 0.1, s * 0.3, carriage));
-      g.userData.carriage = carriage;
-      return g;
-    };
+    const makeLoader = withGrapple => naCena(carregadeira(withGrapple));
+    const makeForklift = () => naCena(empilhadeira());
 
     const makeBundle = () => {
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 1.1), [mats.bundleEnd, mats.bundleEnd, mats.bundleSide, mats.bundleSide, mats.bundleSide, mats.bundleSide]));
@@ -338,18 +302,13 @@ if (section) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
     /* ---------- 1. Colheita ---------- */
-    const harvester = new THREE.Group(); harvester.position.set(-37.2, 0, -2.4); scene.add(harvester);
-    [-1, 1].forEach(s => box(3.0, 0.6, 0.5, mats.dark, 0, 0.3, s * 0.8, harvester));
-    box(2.4, 0.9, 1.7, mats.yellow, 0, 1.05, 0, harvester);
-    box(1.0, 1.0, 1.2, mats.yellow, 0.5, 2.0, 0.1, harvester); box(0.05, 0.6, 1.0, mats.glass, 1.01, 2.1, 0.1, harvester);
-    const boom = new THREE.Group(); boom.position.set(0.6, 1.6, -0.3); harvester.add(boom);
-    box(2.6, 0.22, 0.22, mats.yellow, 1.3, 0, 0, boom);
-    const head = box(0.4, 0.7, 0.5, mats.dark, 2.7, -0.2, 0, boom);
+    const harvester = naCena(colheitadeira()); harvester.position.set(-37.2, 0, -2.4);
+    const { boom, head } = harvester.userData;
 
     const TREE_POS = V(-33.6, 0, -2.4);
     const heroTree = new THREE.Group(); heroTree.position.copy(TREE_POS); scene.add(heroTree);
-    const heroTrunk = add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 9, 14), mats.bark), heroTree); heroTrunk.position.y = 4.5;
-    [[7.4, 1.2], [8.6, 0.9]].forEach(([y, s]) => { const c = add(new THREE.Mesh(crownGeo, mats.leafDark), heroTree); c.position.y = y; c.scale.set(s, s * 1.8, s); });
+    const heroTrunk = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.22, 9, 20), mats.trunk), heroTree); heroTrunk.position.y = 4.5;
+    [[7.3, 1.25, 2.0], [8.9, 0.85, 1.4]].forEach(([y, s, sy], i) => { const c = add(new THREE.Mesh(crownGeo, folhas), heroTree); c.position.y = y; c.rotation.y = i * 2; c.scale.set(s, sy, s); });
 
     // toras tracadas da arvore + pilha na beira da estrada
     const forestLogs = [];
@@ -359,15 +318,13 @@ if (section) {
     const LOG_TRUCK_X0 = -27.5;
     const logTruck = makeTruck('toras', mats.cabWhite);
     logTruck.position.set(LOG_TRUCK_X0, 0, ROAD_Z);
-    const crane = new THREE.Group(); crane.position.set(1.4, 1.0, 0); logTruck.add(crane);
-    cyl(0.14, 0.18, 1.6, mats.yellow, 0, 0.8, 0, crane);
-    const craneArm = new THREE.Group(); craneArm.position.y = 1.6; crane.add(craneArm);
-    box(3.2, 0.16, 0.16, mats.yellow, -1.6, 0, 0, craneArm);
+    const moverGrua = grua(logTruck, 1.36, 0.95, 0);
     const truckSlots = [V(-0.9, 1.3, -0.45), V(-0.9, 1.3, 0), V(-0.9, 1.3, 0.45), V(-0.9, 1.72, -0.22), V(-0.9, 1.72, 0.22), V(-0.9, 2.12, 0)];
 
     /* ---------- 2/3. Transporte e portao ---------- */
     const gate = new THREE.Group(); gate.position.set(6.5, 0, ROAD_Z); scene.add(gate);
     [-1, 1].forEach(s => box(0.3, 4.2, 0.3, mats.green, 0, 2.1, s * 2.6, gate));
+    [-1, 1].forEach(s => { peca(gate, 0.6, 0.35, 0.6, mats.concrete, 0, 0.17, s * 2.6); barra(gate, [0, 3.0, s * 2.45], [0, 3.6, s * 1.8], 0.05, mats.green); peca(gate, 0.24, 0.12, 0.24, M.farol, 0, 4.62, s * 2.2); });
     const gateSign = box(0.2, 0.9, 5.6, mats.green, 0, 4.1, 0, gate);
     const signFace = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.8), new THREE.MeshBasicMaterial({ map: signTex('VANMARTE') }));
     signFace.rotation.y = -Math.PI / 2; signFace.position.set(-0.11, 4.1, 0); gate.add(signFace);
@@ -387,18 +344,33 @@ if (section) {
     for (let x = MILL_X0; x <= MILL_X1 + 0.01; x += 3.5) [-8.6, -1.6].forEach(z => box(0.22, 5, 0.22, mats.green, x, 2.5, z, shed));
     box(MILL_X1 - MILL_X0 + 0.4, 0.2, 0.2, mats.green, (MILL_X0 + MILL_X1) / 2, 5, -1.6, shed);
     box(MILL_X1 - MILL_X0 + 0.4, 0.2, 0.2, mats.green, (MILL_X0 + MILL_X1) / 2, 5, -8.6, shed);
-    box(MILL_X1 - MILL_X0, 3.2, 0.12, mats.wall, (MILL_X0 + MILL_X1) / 2, 1.6, -8.7, shed);
+    const MILL_CX = (MILL_X0 + MILL_X1) / 2; const MILL_W = MILL_X1 - MILL_X0;
+    box(MILL_W, 3.2, 0.06, mats.wall, MILL_CX, 1.6, -8.7, shed); box(MILL_W, 0.5, 0.16, mats.concrete, MILL_CX, 0.25, -8.68, shed);
+    for (let x = MILL_X0 + 0.12; x < MILL_X1; x += 0.28) peca(shed, 0.09, 2.7, 0.05, mats.wall, x, 1.85, -8.65); // telha trapezoidal
+    for (let x = MILL_X0; x <= MILL_X1 + 0.01; x += 3.5) { // tesouras do telhado e sapatas
+      peca(shed, 0.1, 0.12, 7, mats.green, x, 5, -5.1); peca(shed, 0.1, 0.1, 7, mats.green, x, 4.45, -5.1);
+      for (let i = 0; i < 8; i++) barra(shed, [x, i % 2 ? 5 : 4.45, -8.6 + i * 0.875], [x, i % 2 ? 4.45 : 5, -8.6 + (i + 1) * 0.875], 0.03, mats.green, 6);
+      [-8.6, -1.6].forEach(z => { peca(shed, 0.46, 0.12, 0.46, mats.concrete, x, 0.06, z); peca(shed, 0.36, 0.03, 0.36, mats.steel, x, 0.135, z); });
+    }
+    [-6.8, -5.1, -3.4].forEach(z => peca(shed, MILL_W + 0.4, 0.07, 0.07, mats.green, MILL_CX, 5.1, z));
+    for (let x = MILL_X0 + 1.75; x < MILL_X1; x += 3.5) { peca(shed, 1.2, 0.07, 0.16, mats.dark, x, 4.36, -5.1); peca(shed, 1.14, 0.02, 0.12, M.farol, x, 4.32, -5.1); }
+    fundir(THREE, shed);
     const roof = new THREE.Mesh(new THREE.PlaneGeometry(MILL_X1 - MILL_X0 + 1, 7.8), mats.roof);
     roof.rotation.x = -Math.PI / 2 + 0.08; roof.position.set((MILL_X0 + MILL_X1) / 2, 5.25, -5.1); scene.add(roof);
     const millSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.7), new THREE.MeshBasicMaterial({ map: signTex('SERRARIA') }));
     millSign.position.set(MILL_X0 + 1.9, 4.5, -1.48); scene.add(millSign);
 
-    // linha de roletes
+    noChao(MILL_X1 - MILL_X0 + 2, 2.2, (MILL_X0 + MILL_X1) / 2, LINE_Z, 0.42);
+    noChao(MILL_X1 - MILL_X0 + 2, 2.4, (MILL_X0 + MILL_X1) / 2, -8.2, 0.4);
+    // linha de roletes, com mancais, pes e travessas
+    const linha = naCena(new THREE.Group());
     for (let x = MILL_X0 + 0.4; x <= MILL_X1 - 0.4; x += 0.45) {
-      const r = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 12), mats.steel)); r.rotation.x = Math.PI / 2; r.position.set(x, LINE_Y - 0.06, LINE_Z);
+      const r = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 16), mats.steel), linha); r.rotation.x = Math.PI / 2; r.position.set(x, LINE_Y - 0.06, LINE_Z);
+      [-1, 1].forEach(s => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), mats.steel), linha); m.rotation.x = Math.PI / 2; m.position.set(x, LINE_Y - 0.1, LINE_Z + s * 0.39); });
     }
-    [-1, 1].forEach(s => box(MILL_X1 - MILL_X0, 0.08, 0.06, mats.dark, (MILL_X0 + MILL_X1) / 2, LINE_Y - 0.1, LINE_Z + s * 0.34));
-    for (let x = MILL_X0 + 0.5; x <= MILL_X1; x += 2) [-1, 1].forEach(s => box(0.07, LINE_Y, 0.07, mats.dark, x, LINE_Y / 2 - 0.05, LINE_Z + s * 0.34));
+    [-1, 1].forEach(s => box(MILL_X1 - MILL_X0, 0.14, 0.06, mats.dark, (MILL_X0 + MILL_X1) / 2, LINE_Y - 0.12, LINE_Z + s * 0.34, linha));
+    for (let x = MILL_X0 + 0.5; x <= MILL_X1; x += 2) { [-1, 1].forEach(s => { box(0.08, LINE_Y - 0.1, 0.08, mats.dark, x, LINE_Y / 2 - 0.05, LINE_Z + s * 0.34, linha); box(0.2, 0.025, 0.2, mats.dark, x, 0.02, LINE_Z + s * 0.34, linha); }); box(0.06, 0.06, 0.64, mats.dark, x, 0.3, LINE_Z, linha); }
+    fundir(THREE, linha);
 
     const bladeGeo = r => {
       const shape = new THREE.Shape(); const n = 32;
@@ -413,6 +385,12 @@ if (section) {
       const blades = bladeZs.map(z => { const b = add(new THREE.Mesh(bladeGeo(r), mats.blade)); b.position.set(x, LINE_Y + 0.25, LINE_Z + z); return b; });
       box(1.4, 0.45, 1.4, mats.green, x, LINE_Y + 0.85, LINE_Z);
       [-1, 1].forEach(s => [-1, 1].forEach(t => box(0.12, LINE_Y + 0.65, 0.12, mats.green, x + s * 0.6, (LINE_Y + 0.65) / 2, LINE_Z + t * 0.62)));
+      const it = naCena(new THREE.Group()); it.position.set(x, 0, LINE_Z); const topo = LINE_Y + 1.075;
+      motor(it, -0.1, topo + 0.3, -0.2, 0.22, 0.6, mats.dark); peca(it, 0.16, 0.95, 0.42, mats.yellow, 0.62, topo - 0.05, -0.2); // motor e protecao da correia
+      peca(it, 1.42, 0.09, 1.42, mats.dark, 0, LINE_Y + 0.6, 0); [-1, 1].forEach(s => { faixa(it, 1.42, 0.08, 0, LINE_Y + 0.6, s * 0.716, s > 0 ? 0 : Math.PI); faixa(it, 1.42, 0.08, s * 0.716, LINE_Y + 0.6, 0, s * Math.PI / 2); });
+      [-1, 1].forEach(s => { [-1, 1].forEach(t => peca(it, 0.28, 0.03, 0.28, mats.dark, s * 0.6, 0.015, t * 0.62)); barra(it, [-0.6, 0.35, s * 0.62], [0.6, 0.35, s * 0.62], 0.035, mats.green); });
+      for (let i = 0; i < 9; i++) peca(it, 0.015, 0.75, 0.015, mats.yellow, -0.48 + i * 0.12, LINE_Y - 0.32, 0.64); [LINE_Y + 0.05, LINE_Y - 0.7].forEach(y => peca(it, 1.05, 0.03, 0.03, mats.yellow, 0, y, 0.64));
+      painel(it, 1.15, 0, 0.95, 1.2); fundir(THREE, it);
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.26), new THREE.MeshBasicMaterial({ map: signTex(name), transparent: true }));
       sign.position.set(x, LINE_Y + 0.85, LINE_Z + 0.71); scene.add(sign);
       return blades;
@@ -435,7 +413,7 @@ if (section) {
       geo.translate(0, 0, -len / 2); geo.rotateY(Math.PI / 2); // extrusao ao longo de x
       let cz = 0; let cy = 0; pts.forEach(([z, y]) => { cz += z; cy += y; }); cz /= pts.length; cy /= pts.length;
       geo.translate(0, -cy, -cz);
-      const m = add(new THREE.Mesh(geo, [mats.sawn, (a <= -MR + 1e-3 || b >= MR - 1e-3) ? mats.bark : mats.sawn]));
+      const m = add(new THREE.Mesh(geo, [mats.sawn, (a <= -MR + 1e-3 || b >= MR - 1e-3) ? mats.bark : mats.sawnV]));
       return { mesh: m, cz, cy };
     };
     const millLog = makeLog(); millLog.scale.set(1, MR / LOG_R, MR / LOG_R);
@@ -450,10 +428,14 @@ if (section) {
 
     /* ---------- 6. Cavaco e po de serra ---------- */
     const chipper = new THREE.Group(); chipper.position.copy(CHIPPER); scene.add(chipper);
+    noChao(3, 3, 0.9, 0, 0.6, chipper);
     box(1.6, 1.4, 1.6, mats.green, 0.9, 0.7, 0, chipper);
     const hopper = add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.6, 0.9, 4, 1, true), mats.green), chipper); hopper.position.set(0.9, 1.85, 0); hopper.rotation.y = Math.PI / 4;
+    motor(chipper, 0.6, 0.35, 1.12, 0.24, 0.7); peca(chipper, 1.7, 0.1, 1.7, mats.dark, 0.9, 0.05, 0); faixa(chipper, 1.5, 0.09, 0.9, 1.3, 0.84); painel(chipper, 2.1, 0, 1.2, 1.2);
+    for (let i = 0; i < 5; i++) peca(chipper, 0.05, 1.2, 0.05, mats.green, 0.2 + i * 0.35, 0.72, 0.81);
+    fundir(THREE, chipper);
     const chipSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.28), new THREE.MeshBasicMaterial({ map: signTex('PICADOR'), transparent: true }));
-    chipSign.position.set(0.9, 0.9, 0.81); chipper.add(chipSign);
+    chipSign.position.set(0.9, 0.95, 0.85); chipper.add(chipSign);
     const CHIP_PILE = V(36.5, 0, -9.8); const DUST_PILE = V(42.5, 0, -9.8);
     const conveyor = (from, to) => {
       const len = from.distanceTo(to); const mid = from.clone().add(to).multiplyScalar(0.5);
@@ -470,9 +452,16 @@ if (section) {
     const ductPts = [V(SAW_X, 0.35, LINE_Z - 0.6), V(SAW_X, 4.4, LINE_Z - 0.6), V(SAW_X + 1, 5.6, -10.6), V(DUST_OUT.x - 1, 5.6, -10.6), DUST_OUT];
     const duct = add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ductPts, false, 'catmullrom', 0.05), 80, 0.16, 10), mats.steel));
     duct.castShadow = false;
-    const cyclone = cyl(0.6, 0.15, 1.2, mats.steel, DUST_OUT.x, DUST_OUT.y + 0.3, DUST_OUT.z);
+    const cyclone = cyl(0.6, 0.15, 1.2, mats.steel, DUST_OUT.x, DUST_OUT.y + 0.3, DUST_OUT.z, scene, 32); cyl(0.6, 0.6, 0.5, mats.steel, DUST_OUT.x, DUST_OUT.y + 1.15, DUST_OUT.z, scene, 32); [0.9, 1.38].forEach(y => cyl(0.63, 0.63, 0.05, mats.steel, DUST_OUT.x, DUST_OUT.y + y, DUST_OUT.z, scene, 32));
     [-1, 1].forEach(s => box(0.08, DUST_OUT.y, 0.08, mats.dark, DUST_OUT.x + s * 0.5, DUST_OUT.y / 2, DUST_OUT.z));
-    const coneGeo = new THREE.ConeGeometry(1, 1, 36, 1, true);
+    // monte com superficie irregular (a base fica em y = -0.5, como num cone)
+    const coneGeo = new THREE.ConeGeometry(1, 1, 72, 22, true);
+    { const pos = coneGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i); const y = pos.getY(i); const z = pos.getZ(i); const t = 0.5 - y; const a = Math.atan2(z, x) / 6.2832 + 0.5;
+        const n = ruido.camadas(a, t * 0.5, 9, 4, 4) - 0.5; const k = 1 + n * 0.34 * Math.min(1, t * 3); pos.setXYZ(i, x * k, -0.5 + Math.pow(1 - t, 1.12) * (0.97 + n * 0.08), z * k);
+      }
+      coneGeo.computeVertexNormals(); }
     const chipPile = add(new THREE.Mesh(coneGeo, mats.chips)); chipPile.position.copy(CHIP_PILE);
     const dustPile = add(new THREE.Mesh(coneGeo, mats.dust)); dustPile.position.copy(DUST_PILE);
     const setPile = (m, s) => { m.scale.set(1.4 + s * 1.6, 0.8 + s * 1.9, 1.4 + s * 1.6); m.position.y = m.scale.y / 2; };
@@ -520,18 +509,24 @@ if (section) {
     /* ---------- 9. Cliente ---------- */
     const CLIENT_X = 66;
     const client = new THREE.Group(); client.position.set(CLIENT_X, 0, -6); scene.add(client);
+    noChao(13, 9.5, 0, 0.6, 0.5, client);
     box(10, 4.2, 6, mats.wall, 0, 2.1, 0, client);
     const cRoof = box(10.6, 0.25, 6.6, mats.dark, 0, 4.3, 0, client); cRoof.castShadow = true;
     box(3.2, 3, 0.1, mats.dark, -2.2, 1.5, 3.02, client);
-    box(10, 0.9, 1.6, mats.steel, 0, 0.45, 3.8, client);
+    box(10, 0.9, 1.6, mats.concrete, 0, 0.45, 3.8, client); faixa(client, 9.9, 0.12, 0, 0.82, 4.61);
+    for (let i = 0; i < 14; i++) peca(client, 3.1, 0.17, 0.05, mats.steel, -2.2, 1.02 + i * 0.2, 3.07); // porta de enrolar
+    peca(client, 3.8, 0.1, 1.1, mats.dark, -2.2, 3.75, 3.5); [-1.6, 1.6].forEach(d => { barra(client, [-2.2 + d, 4.15, 3.05], [-2.2 + d, 3.78, 4.0], 0.025, mats.dark); peca(client, 0.14, 0.5, 0.12, M.pneu, -2.2 + d, 0.6, 4.65); });
+    [1.0, 2.6, 4.2].forEach(x => { peca(client, 1.2, 0.95, 0.06, mats.dark, x, 2.25, 3.02); peca(client, 1.08, 0.83, 0.06, mats.glass, x, 2.25, 3.05); peca(client, 0.04, 0.83, 0.08, mats.dark, x, 2.25, 3.06); peca(client, 1.3, 0.06, 0.16, mats.concrete, x, 1.74, 3.06); });
+    for (let z = -2.8; z < 3; z += 0.3) [-1, 1].forEach(s => peca(client, 0.05, 4.0, 0.1, mats.wall, s * 5.02, 2.2, z));
+    [-1, 1].forEach(s => { barra(client, [s * 4.85, 0.9, 3.1], [s * 4.85, 4.2, 3.1], 0.05, mats.steel); peca(client, 0.3, 0.14, 0.12, M.farol, s * 4.3, 3.75, 3.08); }); peca(client, 10.7, 0.14, 0.16, mats.steel, 0, 4.2, 3.32);
     const cSign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshBasicMaterial({ map: signTex('CLIENTE', '#e8e6df', '#0c382a') }));
-    cSign.position.set(1.8, 3.4, 3.06); client.add(cSign);
+    cSign.position.set(2.6, 3.35, 3.06); client.add(cSign); fundir(THREE, client);
     const deliveredBundle = makeBundle(); deliveredBundle.visible = false;
 
     /* ---------- Luzes ---------- */
-    scene.add(new THREE.HemisphereLight(0xeaf2ec, 0x4a5a3a, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
-    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
+    scene.add(new THREE.HemisphereLight(0xdfeaf0, 0x5a5a3a, 0.75));
+    const sun = new THREE.DirectionalLight(0xffeccb, 3);
+    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
@@ -551,6 +546,8 @@ if (section) {
       camera.fov = narrow ? 52 : 38; camera.updateProjectionMatrix();
     };
     resize(); window.addEventListener('resize', resize);
+
+    const ajustarQualidade = criarQualidade(renderer, sun, resize);
 
     // [progresso, posicao da camera, alvo]; 'truck' e 'flat' seguem os caminhoes
     const SHOTS = [
@@ -589,7 +586,7 @@ if (section) {
       camTgt.set(lerp(aTgt[0], bTgt[0], t), lerp(aTgt[1], bTgt[1], t), lerp(aTgt[2], bTgt[2], t));
       if (narrow) { const dir = camPos.clone().sub(camTgt); camPos.copy(camTgt).add(dir.multiplyScalar(1.35)); }
       camera.position.set(camPos.x + pointer.x * 0.8, camPos.y - pointer.y * 0.5, camPos.z);
-      camera.lookAt(camTgt);
+      camera.lookAt(camTgt); ceu.position.copy(camera.position);
       sun.position.set(camTgt.x + 8, 16, camTgt.z + 10); sun.target.position.copy(camTgt);
     };
 
@@ -611,6 +608,7 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
+      ajustarQualidade(now - last);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * (reduceMotion ? 1 : Math.min(1, dt * 4));
       if (Math.abs(target - shown) < 0.0003) shown = target;
@@ -618,7 +616,7 @@ if (section) {
 
       // 1. corte da arvore e tracamento
       const reach = smooth(range(P, 0.0, 0.025));
-      boom.rotation.y = lerp(0.5, 0.05, reach);
+      boom.rotation.y = lerp(0.5, -0.1, reach);
       const fallT = range(P, 0.025, 0.06);
       heroTree.rotation.z = -Math.pow(fallT, 1.8) * (Math.PI / 2 - 0.05);
       heroTree.visible = P < 0.066;
@@ -645,10 +643,7 @@ if (section) {
         }
         log.mesh.visible = log.mesh.visible && !(i === 5 && P > 0.38);
       });
-      if (craneTarget) {
-        const base = crane.getWorldPosition(new THREE.Vector3());
-        crane.rotation.y = Math.atan2(-(craneTarget.z - base.z), craneTarget.x - base.x) + Math.PI;
-      }
+      moverGrua(craneTarget && craneTarget.sub(logTruck.position), reduceMotion ? 1 : Math.min(1, dt * 9));
       grappleLoader.userData.arm.rotation.z = P > 0.3 && P < 0.37 ? 0.25 + Math.sin(P * 300) * 0.15 : 0.1;
 
       // 5. serraria: a ultima tora do patio entra na linha
@@ -736,7 +731,7 @@ if (section) {
         shovel.userData.arm.rotation.z = toTruck ? leg * 0.6 : (1 - leg) * 0.6;
         shovel.userData.fill.visible = toTruck;
         shovel.userData.fill.material = P < 0.82 ? mats.chips : mats.dust;
-      } else { shovel.position.set(CHIP_PILE.x - 2.8, 0, CHIP_PILE.z + 2.6); shovel.userData.fill.visible = false; shovel.userData.arm.rotation.z = 0; }
+      } else { shovel.position.set(CHIP_PILE.x + 4.6, 0, CHIP_PILE.z + 4.5); shovel.rotation.y = Math.PI; shovel.userData.fill.visible = false; shovel.userData.arm.rotation.z = 0; }
       chipTruck.userData.heap.scale.y = Math.max(chipLoaded * 0.85, 0.001);
       dustTruck.userData.heap.scale.y = Math.max(dustLoaded * 0.85, 0.001);
 
