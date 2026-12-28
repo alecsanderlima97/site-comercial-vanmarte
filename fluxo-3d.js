@@ -2,6 +2,8 @@
    floresta -> carregamento -> transporte -> patio -> serraria -> cavaco e po -> pacotes -> expedicao -> cliente.
    Ilustracao representativa: maquinas e layout simplificados. */
 
+import { criarAmbiente, criarChanfro, criarContato, criarQualidade, cupula } from './cena-3d.js';
+
 const section = document.querySelector('[data-flow]');
 
 if (section) {
@@ -73,6 +75,10 @@ if (section) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(SKY);
     scene.fog = new THREE.Fog(SKY, 26, 70);
+    scene.environment = criarAmbiente(THREE, renderer, 'campo');
+    const ceu = cupula(THREE, 120, 0x86aec6, SKY, SKY); scene.add(ceu);
+    const chanfro = criarChanfro(THREE);
+    const contato = criarContato(THREE, '20,16,8');
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
 
     /* ---------- Texturas procedurais ---------- */
@@ -168,7 +174,9 @@ if (section) {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
 
-    const std = o => new THREE.MeshStandardMaterial(o);
+    // metal reflete o ambiente por inteiro; madeira, terra e folha so um pouco
+    const std = o => new THREE.MeshStandardMaterial({ envMapIntensity: o.metalness ? 1 : 0.45, ...o });
+    const pintura = cor => new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.05, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.25, envMapIntensity: 0.55 });
     const mats = {
       bark: std({ map: barkTex, roughness: 0.95 }),
       sawn: std({ map: sawnTex, roughness: 0.8 }),
@@ -179,13 +187,13 @@ if (section) {
       grass: std({ map: grassTex, roughness: 1 }),
       yard: std({ map: yardTex, roughness: 1 }),
       road: std({ map: roadTex, roughness: 0.95 }),
-      steel: std({ color: 0x9aa3a0, metalness: 0.55, roughness: 0.4 }),
-      dark: std({ color: 0x2c3431, metalness: 0.4, roughness: 0.6 }),
+      steel: std({ color: 0xa9b1ae, metalness: 0.9, roughness: 0.32 }),
+      dark: std({ color: 0x323a37, metalness: 0.4, roughness: 0.58, envMapIntensity: 0.5 }),
       tire: std({ color: 0x1b1b1b, roughness: 0.9 }),
-      green: std({ color: 0x1f5a40, metalness: 0.2, roughness: 0.55 }),
-      yellow: std({ color: 0xc9962e, metalness: 0.2, roughness: 0.5 }),
-      cabWhite: std({ color: 0xe8e6df, metalness: 0.2, roughness: 0.45 }),
-      glass: std({ color: 0x1d2b2e, metalness: 0.6, roughness: 0.15 }),
+      green: pintura(0x1f5f43),
+      yellow: pintura(0xcf9a2c),
+      cabWhite: pintura(0xe6e4dc),
+      glass: std({ color: 0x24363b, metalness: 0.9, roughness: 0.08, envMapIntensity: 1.3 }),
       accent: std({ color: 0xc67b38, emissive: 0xc67b38, emissiveIntensity: 0.6 }),
       roof: std({ color: 0x8d9a96, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }),
       wall: std({ color: 0xd8d2c4, roughness: 0.85 }),
@@ -193,12 +201,12 @@ if (section) {
       dust: std({ map: dustTex, roughness: 1 }),
       bundleSide: std({ map: bundleSideTex, roughness: 0.85 }),
       bundleEnd: std({ map: bundleEndTex, roughness: 0.85 }),
-      blade: std({ color: 0xdfe3e1, metalness: 0.7, roughness: 0.25 }),
+      blade: std({ color: 0xe2e6e4, metalness: 1, roughness: 0.2 }),
       belt: std({ color: 0x23282b, roughness: 0.9 })
     };
 
     const add = (mesh, parent = scene) => { mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh; };
-    const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), parent); m.position.set(x, y, z); return m; };
+    const box = (w, h, d, mat, x, y, z, parent = scene) => { const m = add(new THREE.Mesh(chanfro(w, h, d), mat), parent); m.position.set(x, y, z); return m; };
     const cyl = (rt, rb, h, mat, x, y, z, parent = scene, seg = 18) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat), parent); m.position.set(x, y, z); return m; };
     const plane = (w, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
 
@@ -208,6 +216,8 @@ if (section) {
     const yardPlane = plane(64, 22, mats.yard, 36, 0.01, -8);
     yardPlane.material.map.repeat.set(16, 6);
     const road = plane(150, 3.4, mats.road, 20, 0.02, ROAD_Z);
+
+    const noChao = (w, d, x, z, forca, pai = scene) => contato(pai, w, d, x, 0.035, z, forca);
 
     // Floresta de eucalipto (instanciada)
     const trees = [];
@@ -259,6 +269,7 @@ if (section) {
     const makeTruck = (kind, cabMat) => {
       const g = new THREE.Group(); scene.add(g);
       const wheels = [];
+      noChao(8.4, 3.5, 0.1, 0, 0.62, g);
       box(6.4, 0.28, 1.4, mats.dark, 0, 0.78, 0, g);
       const cab = new THREE.Group(); cab.position.set(2.65, 0, 0); g.add(cab);
       box(1.4, 1.55, 2.1, cabMat, 0, 1.75, 0, cab);
@@ -295,6 +306,7 @@ if (section) {
 
     const makeLoader = (withGrapple) => {
       const g = new THREE.Group(); scene.add(g);
+      noChao(4.2, 3, -0.2, 0, 0.62, g);
       box(2.6, 0.9, 1.6, mats.yellow, -0.3, 1.1, 0, g);
       box(1.0, 1.1, 1.3, mats.yellow, -0.3, 2.1, 0, g);
       box(0.05, 0.6, 1.1, mats.glass, 0.21, 2.2, 0, g);
@@ -316,6 +328,7 @@ if (section) {
 
     const makeForklift = () => {
       const g = new THREE.Group(); scene.add(g);
+      noChao(2.8, 2, -0.2, 0, 0.6, g);
       box(1.6, 0.8, 1.1, mats.yellow, -0.3, 0.75, 0, g);
       box(0.9, 0.08, 1.1, mats.dark, -0.4, 2.0, 0, g);
       [-1, 1].forEach(s => box(0.06, 1.2, 0.06, mats.dark, -0.75, 1.4, s * 0.5, g));
@@ -342,6 +355,7 @@ if (section) {
     [-1, 1].forEach(s => box(3.0, 0.6, 0.5, mats.dark, 0, 0.3, s * 0.8, harvester));
     box(2.4, 0.9, 1.7, mats.yellow, 0, 1.05, 0, harvester);
     box(1.0, 1.0, 1.2, mats.yellow, 0.5, 2.0, 0.1, harvester); box(0.05, 0.6, 1.0, mats.glass, 1.01, 2.1, 0.1, harvester);
+    noChao(4.4, 3.4, 0, 0, 0.62, harvester);
     const boom = new THREE.Group(); boom.position.set(0.6, 1.6, -0.3); harvester.add(boom);
     box(2.6, 0.22, 0.22, mats.yellow, 1.3, 0, 0, boom);
     const head = box(0.4, 0.7, 0.5, mats.dark, 2.7, -0.2, 0, boom);
@@ -393,6 +407,8 @@ if (section) {
     const millSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.7), new THREE.MeshBasicMaterial({ map: signTex('SERRARIA') }));
     millSign.position.set(MILL_X0 + 1.9, 4.5, -1.48); scene.add(millSign);
 
+    noChao(MILL_X1 - MILL_X0 + 2, 2.2, (MILL_X0 + MILL_X1) / 2, LINE_Z, 0.42);
+    noChao(MILL_X1 - MILL_X0 + 2, 2.4, (MILL_X0 + MILL_X1) / 2, -8.2, 0.4);
     // linha de roletes
     for (let x = MILL_X0 + 0.4; x <= MILL_X1 - 0.4; x += 0.45) {
       const r = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 12), mats.steel)); r.rotation.x = Math.PI / 2; r.position.set(x, LINE_Y - 0.06, LINE_Z);
@@ -450,6 +466,7 @@ if (section) {
 
     /* ---------- 6. Cavaco e po de serra ---------- */
     const chipper = new THREE.Group(); chipper.position.copy(CHIPPER); scene.add(chipper);
+    noChao(3, 3, 0.9, 0, 0.6, chipper);
     box(1.6, 1.4, 1.6, mats.green, 0.9, 0.7, 0, chipper);
     const hopper = add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.6, 0.9, 4, 1, true), mats.green), chipper); hopper.position.set(0.9, 1.85, 0); hopper.rotation.y = Math.PI / 4;
     const chipSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.28), new THREE.MeshBasicMaterial({ map: signTex('PICADOR'), transparent: true }));
@@ -520,6 +537,7 @@ if (section) {
     /* ---------- 9. Cliente ---------- */
     const CLIENT_X = 66;
     const client = new THREE.Group(); client.position.set(CLIENT_X, 0, -6); scene.add(client);
+    noChao(13, 9.5, 0, 0.6, 0.5, client);
     box(10, 4.2, 6, mats.wall, 0, 2.1, 0, client);
     const cRoof = box(10.6, 0.25, 6.6, mats.dark, 0, 4.3, 0, client); cRoof.castShadow = true;
     box(3.2, 3, 0.1, mats.dark, -2.2, 1.5, 3.02, client);
@@ -529,9 +547,9 @@ if (section) {
     const deliveredBundle = makeBundle(); deliveredBundle.visible = false;
 
     /* ---------- Luzes ---------- */
-    scene.add(new THREE.HemisphereLight(0xeaf2ec, 0x4a5a3a, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
-    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
+    scene.add(new THREE.HemisphereLight(0xdfeaf0, 0x5a5a3a, 0.75));
+    const sun = new THREE.DirectionalLight(0xffeccb, 3);
+    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
@@ -551,6 +569,8 @@ if (section) {
       camera.fov = narrow ? 52 : 38; camera.updateProjectionMatrix();
     };
     resize(); window.addEventListener('resize', resize);
+
+    const ajustarQualidade = criarQualidade(renderer, sun, resize);
 
     // [progresso, posicao da camera, alvo]; 'truck' e 'flat' seguem os caminhoes
     const SHOTS = [
@@ -589,7 +609,7 @@ if (section) {
       camTgt.set(lerp(aTgt[0], bTgt[0], t), lerp(aTgt[1], bTgt[1], t), lerp(aTgt[2], bTgt[2], t));
       if (narrow) { const dir = camPos.clone().sub(camTgt); camPos.copy(camTgt).add(dir.multiplyScalar(1.35)); }
       camera.position.set(camPos.x + pointer.x * 0.8, camPos.y - pointer.y * 0.5, camPos.z);
-      camera.lookAt(camTgt);
+      camera.lookAt(camTgt); ceu.position.copy(camera.position);
       sun.position.set(camTgt.x + 8, 16, camTgt.z + 10); sun.target.position.copy(camTgt);
     };
 
@@ -611,6 +631,7 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
+      ajustarQualidade(now - last);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * (reduceMotion ? 1 : Math.min(1, dt * 4));
       if (Math.abs(target - shown) < 0.0003) shown = target;

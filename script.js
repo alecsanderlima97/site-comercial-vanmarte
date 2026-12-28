@@ -45,8 +45,13 @@ if (carousel) {
   let index = 0;
   let timer;
 
+  // Cada foto so entra na pagina (e so e baixada) quando chega a vez dela ou da vizinha.
+  const prepare = slideIndex => slides[(slideIndex + slides.length) % slides.length].classList.add('is-near');
+
   const showSlide = nextIndex => {
     index = (nextIndex + slides.length) % slides.length;
+    [index, index + 1, index - 1].forEach(prepare);
+    void carousel.offsetWidth; // aplica o display antes da transicao
     slides.forEach((slide, slideIndex) => slide.classList.toggle('is-active', slideIndex === index));
     dots.querySelectorAll('button').forEach((dot, dotIndex) => {
       dot.classList.toggle('is-active', dotIndex === index);

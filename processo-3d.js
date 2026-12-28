@@ -2,6 +2,8 @@
    Tora -> serra dupla (2 costaneiras + miolo) -> reaproveitamento -> multisserra -> tabuas ou viga.
    Three.js fica em assets/vendor e so carrega quando a secao se aproxima da tela. */
 
+import { criarAmbiente, criarChanfro, criarContato, criarQualidade } from './cena-3d.js';
+
 const section = document.querySelector('[data-saw]');
 
 if (section) {
@@ -105,7 +107,7 @@ if (section) {
     renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -113,6 +115,9 @@ if (section) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 11, 30);
+    scene.environment = criarAmbiente(THREE, renderer, 'galpao');
+    const chanfro = criarChanfro(THREE);
+    const contato = criarContato(THREE, '2,7,5');
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
 
     /* ---------- Texturas procedurais ---------- */
@@ -221,16 +226,16 @@ if (section) {
 
     /* ---------- Materiais ---------- */
     const mats = {
-      bark: new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.025, roughness: 0.95 }),
-      sawn: new THREE.MeshStandardMaterial({ map: sawnTex, bumpMap: sawnTex, bumpScale: 0.004, roughness: 0.78 }),
-      end: new THREE.MeshStandardMaterial({ map: endTex, bumpMap: endTex, bumpScale: 0.01, roughness: 0.85 }),
-      steel: new THREE.MeshStandardMaterial({ color: 0x9aa3a0, metalness: 0.6, roughness: 0.38 }),
-      darkSteel: new THREE.MeshStandardMaterial({ color: 0x323b38, metalness: 0.5, roughness: 0.55 }),
-      blade: new THREE.MeshStandardMaterial({ color: 0xd9dedc, metalness: 0.75, roughness: 0.22 }),
-      paint: new THREE.MeshStandardMaterial({ color: 0x1f5a40, metalness: 0.25, roughness: 0.5 }),
+      bark: new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.025, roughness: 0.92, envMapIntensity: 0.55 }),
+      sawn: new THREE.MeshStandardMaterial({ map: sawnTex, bumpMap: sawnTex, bumpScale: 0.004, roughness: 0.7, envMapIntensity: 0.5 }),
+      end: new THREE.MeshStandardMaterial({ map: endTex, bumpMap: endTex, bumpScale: 0.01, roughness: 0.82, envMapIntensity: 0.5 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0xaab2af, metalness: 0.92, roughness: 0.3 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x3a4441, metalness: 0.55, roughness: 0.55, envMapIntensity: 0.5 }),
+      blade: new THREE.MeshStandardMaterial({ color: 0xe2e6e4, metalness: 0.8, roughness: 0.28, envMapIntensity: 1.5 }),
+      paint: new THREE.MeshPhysicalMaterial({ color: 0x1f5f43, metalness: 0.1, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }),
       accent: new THREE.MeshStandardMaterial({ color: 0xc67b38, emissive: 0xc67b38, emissiveIntensity: 1.4 }),
-      belt: new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.9 }),
-      floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92 }),
+      belt: new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.78, envMapIntensity: 0.7 }),
+      floor: new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.42 }),
       kerf: new THREE.MeshBasicMaterial({ color: 0x1a120c })
     };
 
@@ -326,12 +331,13 @@ if (section) {
 
     /* ---------- Maquinario ---------- */
     const box = (w, h, d, mat, x, y, z, parent = scene) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const m = new THREE.Mesh(chanfro(w, h, d), mat);
       m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
     };
 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mats.floor);
     floor.rotation.x = -Math.PI / 2; floor.position.y = -1.3; floor.receiveShadow = true; scene.add(floor);
+    const noChao = (w, d, x, z, forca) => contato(scene, w, d, x, -1.296, z, forca);
 
     // Roletes
     const rollers = [];
@@ -383,6 +389,12 @@ if (section) {
       chips.setMatrixAt(i, dummy.matrix);
     }
     chips.castShadow = true; bin.add(chips);
+
+    // Sombras de contato sob a linha, as esteiras, a mesa e as cacambas
+    noChao(9, 2.6, -4.4, 0, 0.5); noChao(8.4, 1.9, 4, 0, 0.45); noChao(6.8, 4.4, GANG_X + 5.4, 0, 0.6);
+    [-1, 1].forEach(side => noChao(6.6, 1.7, 3.7, side * BELT_Z, 0.6));
+    noChao(2, 1.8, 7.15, BELT_Z, 0.85); noChao(1.9, 2.5, GANG_X + 8.9, 0, 0.85); noChao(4.3, 5.7, GANG_X + 11.4, -0.9, 0.7);
+    [0, GANG_X].forEach(x => [-1, 1].forEach(side => noChao(2.2, 0.9, x, side * 0.78, 0.75)));
 
     // Lamina circular com dentes
     const bladeGeometry = radius => {
@@ -509,10 +521,10 @@ if (section) {
     };
 
     /* ---------- Luzes ---------- */
-    scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 1.1));
-    const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+    scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 0.7));
+    const sun = new THREE.DirectionalLight(0xffedd2, 2.9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048);
+    sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);
@@ -542,6 +554,8 @@ if (section) {
     resize();
     window.addEventListener('resize', resize);
 
+    const ajustarQualidade = criarQualidade(renderer, sun, resize);
+
     /* ---------- Linha do tempo ---------- */
     const headKeys = [[0, -4.4], [0.12, -0.25], [0.40, L + 0.75], [0.54, GANG_X - 1.4], [0.62, GANG_X - 0.05], [0.84, GANG_X + L + 0.75], [1, GANG_X + L + 1.9]];
     const focusKeys = [[0, -1.6], [0.12, -0.5], [0.40, 1.4], [0.54, 3.0], [0.62, GANG_X - 1.2], [0.84, GANG_X + 1.4], [1, GANG_X + 4.6]];
@@ -564,6 +578,7 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
+      ajustarQualidade(now - last);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * Math.min(1, dt * 5.5);
       if (Math.abs(target - shown) < 0.0004) shown = target;

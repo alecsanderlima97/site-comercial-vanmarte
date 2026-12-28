@@ -19,7 +19,7 @@ body{margin:0;color:var(--ink);background:var(--sand);font-family:Arial,Helvetic
 .hero-image{object-fit:cover;z-index:-2}
 .hero-overlay{background:linear-gradient(90deg,rgba(5,29,20,.91) 0%,rgba(5,29,20,.69) 40%,rgba(5,29,20,.12) 74%);z-index:-1}
 .hero-content{padding:4.5rem clamp(1.2rem,9vw,10rem);max-width:760px;color:#fff;align-self:center;height:auto}
-.eyebrow,.section-kicker{font-weight:700;letter-spacing:.12em;font-size:.7rem;margin:0 0:1rem;color:var(--wood)}
+.eyebrow,.section-kicker{font-weight:700;letter-spacing:.12em;font-size:.7rem;margin:0 0 1rem;color:var(--wood)}
 .hero h1,.section h2,.service-band h2{font-family:Georgia,'Times New Roman',serif;line-height:1.06;letter-spacing:0;margin:0}
 .hero h1{color:#f2c27f;text-shadow:0 2px 14px rgba(3,18,12,.42)}
 .hero h1{font-size:clamp(2.35rem,4.4vw,3.8rem)}
@@ -42,7 +42,7 @@ body{margin:0;color:var(--ink);background:var(--sand);font-family:Arial,Helvetic
 .product-card{min-height:280px;border:1px solid #c7baa5;padding:1.5rem;display:flex;flex-direction:column;justify-content:flex-end;background:#f8f3e8}
 .product-card-dark{background:var(--forest);border-color:var(--forest);color:#fff}
 .product-number{font-weight:700;color:var(--wood);margin:auto 0 1.5rem}
-.product-card h3{font-family:Georgia,serif;font-size:1.65rem;margin:0 0:.4rem}
+.product-card h3{font-family:Georgia,serif;font-size:1.65rem;margin:0 0 .4rem}
 .product-card p:last-child{font-size:.91rem;margin:0}
 .product-showcase{padding:clamp(4rem,8vw,7rem) clamp(1.2rem,9vw,10rem);background:#f8f3e8;color:#17261f}
 .showcase-heading{display:grid;grid-template-columns:1fr 1.2fr .9fr;gap:2rem;align-items:end;margin-bottom:2rem}
@@ -126,7 +126,7 @@ textarea{resize:vertical}
 .gallery-dots button.is-active{background:#fff}
 @media(max-width:760px){.visual-gallery{padding:4rem 1.2rem}.gallery-carousel{min-height:540px}.gallery-item::after{background:linear-gradient(0deg,rgba(7,24,16,.88),rgba(7,24,16,.06) 75%)}.gallery-caption{left:1.3rem;right:1.3rem;bottom:4.2rem;max-width:none}.gallery-control{top:auto;bottom:1rem;transform:none;width:42px;height:42px}.gallery-prev{left:1rem}.gallery-next{right:1rem}.gallery-dots{bottom:1.95rem}}
 
-body{background:#0b2016 url('assets/floresta-eucalipto-fundo.png') center/cover fixed}
+body{background:#0b2016 url('assets/web/floresta-eucalipto-fundo-1672.webp') center/cover fixed}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:rgba(5,25,16,.1)}
 .intro,.quote-section{background:rgba(255,253,250,.72);backdrop-filter:blur(3px)}
 .products,.about{background:rgba(238,230,216,.7);backdrop-filter:blur(3px)}
@@ -284,3 +284,70 @@ a,button,.product-card,.showcase-card,.gallery-control{transition:transform .28s
 .cookie-no{background:transparent;border-color:var(--line);color:var(--ink)}
 .cookie-yes{background:var(--forest);color:#fff}
 .cookie-banner .button:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+
+/* ===== Refino visual: contraste, sombras, transicoes e fotos ===== */
+:root{--wood-ink:#8a4c17;--shadow-soft:0 1px 2px rgba(19,32,27,.06),0 8px 20px rgba(19,32,27,.07),0 24px 48px rgba(19,32,27,.08)}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+h1,h2,h3,.gallery-caption strong{text-wrap:balance}
+.hero h1,.section h2,.service-band h2,.gallery-heading h2,.forest-copy h2,.saw-copy h2,.flow-scene .saw-copy h1,.flow-end h2{letter-spacing:-.012em}
+.hero-copy,.intro p,.about p,.forest-copy p{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--wood);outline-offset:3px}
+
+/* Secoes claras: foto de fundo mais discreta e texto com contraste de leitura */
+.intro,.quote-section,.location-section{background:rgba(255,253,250,.84)}
+.products,.about{background:rgba(240,233,220,.84)}
+.intro .section-kicker,.about .section-kicker{font-size:.7rem;margin:0 0 1rem}
+.intro .section-kicker,.about .section-kicker,.products .section-kicker,.location-section .section-kicker,.quote-section .section-kicker,.product-card:not(.product-card-dark) .product-number{color:var(--wood-ink)}
+.service-band .section-kicker,.product-card-dark .product-number{color:#e5ab6b}
+.intro p:not(.section-kicker),.about p:not(.section-kicker),.location-copy>p:not(.section-kicker),.quote-copy>p:not(.section-kicker){color:#3d4a43}
+.contact-block span,label span,.form-note{color:#55605a}
+
+/* Profundidade em camadas no lugar de uma sombra unica */
+.topbar{box-shadow:0 1px 0 rgba(19,32,27,.04),0 10px 30px rgba(19,32,27,.06)}
+.product-card{box-shadow:0 1px 2px rgba(19,32,27,.05),0 6px 16px rgba(19,32,27,.05)}
+.product-card:hover,.product-card:focus-within{box-shadow:var(--shadow-soft)}
+.quote-form,.map-frame{box-shadow:var(--shadow-soft)}
+.gallery-carousel{box-shadow:0 30px 60px rgba(0,0,0,.28)}
+.saw-stage{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 70px rgba(0,0,0,.4)}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+input:hover,select:hover,textarea:hover{border-color:#8f8674}
+input:not([type="checkbox"]):focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(36,112,76,.16)}
+
+/* Etapas do processo legiveis tambem quando nao estao em destaque */
+.saw-steps li{opacity:1;border-left-color:rgba(255,255,255,.2)}
+.saw-steps li strong{color:#a9b8b0;font-weight:600;transition:color .4s ease}
+.saw-steps li span{color:#a97a4b;transition:color .4s ease}
+.saw-steps li.is-done{opacity:1;border-left-color:rgba(198,123,56,.5)}
+.saw-steps li.is-done strong{color:#ccd6d0}
+.saw-steps li.is-active{border-left-color:var(--wood)}
+.saw-steps li.is-active strong{color:#fff;font-weight:700}
+.saw-steps li.is-active span{color:#e5a05c}
+.saw-scene .section-kicker,.forest-lens .section-kicker,.visual-gallery .section-kicker,.flow-end .section-kicker,.hero .eyebrow{color:#e0a064}
+
+/* Galeria: aproximacao lenta na foto ativa e legenda que entra depois */
+.js .gallery-item:not(.is-near){display:none}
+.gallery-item{transition:opacity .9s ease}
+.gallery-item img{transform:scale(1.045);transition:transform 7.5s cubic-bezier(.2,.6,.3,1)}
+.gallery-item.is-active img{transform:none}
+.gallery-item::after{background:linear-gradient(90deg,rgba(7,24,16,.82),rgba(7,24,16,.62) 26%,rgba(7,24,16,.26) 56%,rgba(7,24,16,.02) 82%)}
+.gallery-caption{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .7s var(--motion-ease)}
+.gallery-item.is-active .gallery-caption{opacity:1;transform:none;transition-delay:.25s}
+.gallery-dots button{position:relative;transition:background-color .3s ease,transform .3s var(--motion-ease)}
+.gallery-dots button::after{content:'';position:absolute;inset:-10px -5px}
+.gallery-dots button.is-active{transform:scale(1.25)}
+
+/* Rodape com a logo em versao clara */
+.footer .brand-logo{width:220px;height:73px}
+
+/* Aviso de cookies compacto: nao cobre mais o conteudo */
+.cookie-banner{max-width:820px;display:grid;grid-template-columns:1fr auto;gap:1.2rem;align-items:center;padding:.8rem .8rem .8rem 1.1rem;font-size:.84rem;line-height:1.45;box-shadow:var(--shadow-soft)}
+.cookie-actions{margin:0}
+.cookie-banner .button{min-height:44px;padding:.55rem 1rem;box-shadow:none}
+
+@media(max-width:760px){
+  body{background-image:url('assets/web/floresta-eucalipto-fundo-1024.webp')}
+  .gallery-item::after{background:linear-gradient(0deg,rgba(7,24,16,.92),rgba(7,24,16,.72) 34%,rgba(7,24,16,.05) 78%)}
+  .cookie-banner{left:.6rem;right:.6rem;bottom:.6rem;grid-template-columns:1fr;gap:.55rem;padding:.7rem .8rem;font-size:.78rem;line-height:1.4}
+  .cookie-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+}
+@media(prefers-reduced-motion:reduce){.gallery-item img,.gallery-caption{transform:none}}
