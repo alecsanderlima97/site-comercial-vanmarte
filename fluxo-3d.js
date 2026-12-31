@@ -2,8 +2,9 @@
    floresta -> carregamento -> transporte -> patio -> serraria -> cavaco e po -> pacotes -> expedicao -> cliente.
    Ilustracao representativa: maquinas e layout simplificados. */
 
-import { criarAmbiente, criarChanfro, criarContato, criarQualidade, cupula } from './cena-3d.js';
-import { criarModelos, criarRuido, criarTexturas, fundir } from './modelos-3d.js';
+import { aquecer, criarAmbiente, criarChanfro, criarContato, criarQualidade, cupula, respiro } from './cena-3d.js';
+import { criarModelos, criarTexturas, emBlocos, fundir } from './modelos-3d.js';
+import { criarRuido } from './ruido-3d.js';
 
 const section = document.querySelector('[data-flow]');
 
@@ -63,11 +64,10 @@ if (section) {
     io.observe(section);
   } else start();
 
-  function build(THREE) {
+  async function build(THREE) {
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
     const HQ = !window.matchMedia('(pointer: coarse)').matches && renderer.capabilities.maxTextureSize >= 4096;
-    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -89,6 +89,7 @@ if (section) {
     serras.position.y = 5; serras.renderOrder = -1; ceu.add(serras);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
 
+    await respiro();
     /* ---------- Texturas procedurais ---------- */
     const rand = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
     const TS = HQ ? 2 : 1; // texturas em dobro no desktop
@@ -96,7 +97,7 @@ if (section) {
     const toTex = (c, rx = 1, ry = 1) => {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-      t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+      t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t;
     };
     const noise = (g, w, h, n, color, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${color},${rand() * a})`; g.fillRect(rand() * w, rand() * h, 2, 2); } };
 
@@ -112,6 +113,7 @@ if (section) {
       noise(g, 512, 128, 900, '110,70,40', 0.15);
       return toTex(c, 1, 1);
     })();
+    await respiro();
     const endTex = (() => { // topo da tora: casca, alburno claro, cerne, aneis e rachaduras de secagem
       const S = 512; const [c, g] = makeCanvas(S, S); const cx = S / 2; const R = S / 2;
       const circ = (r, cor) => { g.fillStyle = cor; g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.fill(); };
@@ -126,16 +128,7 @@ if (section) {
       const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
     })();
     const sawnV = sawnTex.clone(); sawnV.rotation = Math.PI / 2; sawnV.needsUpdate = true; // veio no comprimento da peca
-    // borda irregular do patio e do acostamento, para a terra se misturar ao pasto
-    const bordaTex = (w, h, mx, my) => {
-      const [c, g] = makeCanvas(w, h); const W = c.width; const H = c.height; const d = g.createImageData(W, H);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const u = x / W; const v = y / H; const n = ruido.camadas(u, v, Math.round(w / 12), Math.max(2, Math.round(h / 12)), 3) * 1.5;
-        const k = clamp(Math.min(Math.min(u, 1 - u) / mx, Math.min(v, 1 - v) / my) * 1.6 - n * 0.9, 0, 1) * 255; const i = (y * W + x) * 4;
-        d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255;
-      }
-      g.putImageData(d, 0, 0); return tex.textura(c, false);
-    };
+    await respiro();
     const chipTex = (() => {
       const [c, g] = makeCanvas(256, 256);
       g.fillStyle = '#c9a272'; g.fillRect(0, 0, 256, 256);
@@ -175,16 +168,17 @@ if (section) {
     // metal reflete o ambiente por inteiro; madeira, terra e folha so um pouco
     const std = o => new THREE.MeshStandardMaterial({ envMapIntensity: o.metalness ? 1 : 0.45, ...o });
     const pintura = cor => new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.05, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.25, envMapIntensity: 0.55 });
+    await respiro();
     const mats = {
       bark: std({ ...tex.casca(1, 2), bumpScale: 0.035, roughness: 0.95 }),
       sawn: std({ map: sawnTex, roughness: 0.8 }),
       sawnV: std({ map: sawnV, roughness: 0.8 }),
       end: std({ map: endTex, roughness: 0.85 }),
-      trunk: std({ ...tex.eucalipto(), bumpScale: 0.02, roughness: 0.85 }),
-      grass: std({ ...tex.chao([58, 72, 40], [104, 116, 62], [126, 118, 78], 31, 14, 0.42), bumpScale: 0.03, roughness: 1, vertexColors: true }),
-      yard: std({ ...tex.chao([146, 122, 94], [184, 160, 128], [160, 130, 98], 11, 4, 0.22), bumpScale: 0.015, roughness: 1, alphaMap: bordaTex(512, 176, 0.05, 0.13), transparent: true, depthWrite: false }),
-      shoulder: std({ ...tex.chao([112, 94, 70], [166, 144, 112], [138, 112, 80], 30, 1, 0.3), roughness: 1, alphaMap: bordaTex(1024, 64, 0.001, 0.34), transparent: true, depthWrite: false }),
-      road: std({ ...tex.asfalto(11), bumpScale: 0.012, roughness: 0.88 }),
+      trunk: std({ map: tex.eucalipto().map, roughness: 0.85 }),
+      grass: std({ map: tex.chao([58, 72, 40], [104, 116, 62], [126, 118, 78], 31, 14, 0.42).map, roughness: 1, vertexColors: true }),
+      yard: std({ map: tex.chao([146, 122, 94], [184, 160, 128], [160, 130, 98], 11, 4, 0.22).map, roughness: 1, alphaMap: tex.borda(1024, 352, 0.05, 0.13), transparent: true, depthWrite: false }),
+      shoulder: std({ map: tex.chao([112, 94, 70], [166, 144, 112], [138, 112, 80], 30, 1, 0.3).map, roughness: 1, alphaMap: tex.borda(2048, 128, 0.001, 0.34), transparent: true, depthWrite: false }),
+      road: std({ map: tex.asfalto(11).map, roughness: 0.88 }),
       steel: std({ color: 0xa9b1ae, metalness: 0.9, roughness: 0.32 }),
       dark: std({ color: 0x323a37, metalness: 0.4, roughness: 0.58, envMapIntensity: 0.5 }),
       tire: std({ color: 0x1b1b1b, roughness: 0.9 }),
@@ -209,9 +203,11 @@ if (section) {
     const cyl = (rt, rb, h, mat, x, y, z, parent = scene, seg = 18) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat), parent); m.position.set(x, y, z); return m; };
     const plane = (w, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m; };
 
+    await respiro();
     const { caminhao, carregadeira, colheitadeira, empilhadeira, grua, faixa, motor, painel, cx: peca, barra, copa, capim, folha, M } = criarModelos(THREE, { mats, chanfro, contato, tex, HQ });
     const naCena = g => { scene.add(g); return g; };
 
+    await respiro();
     /* ---------- Mundo ---------- */
     const ROAD_Z = 0.9;
     const pasto = plane(260, 120, mats.grass, 20, 0, -10);
@@ -227,6 +223,7 @@ if (section) {
 
     const noChao = (w, d, x, z, forca, pai = scene) => contato(pai, w, d, x, 0.035, z, forca);
 
+    await respiro();
     // Floresta de eucalipto (instanciada)
     const trees = [];
     const pushTree = (x, z) => {
@@ -243,19 +240,21 @@ if (section) {
     for (let x = 50; x <= 78; x += 3.5) pushTree(x + rand(), -14 - rand() * 5);
     const trunkGeo = new THREE.CylinderGeometry(0.55, 1, 1, HQ ? 12 : 8); trunkGeo.translate(0, 0.5, 0);
     const crownGeo = copa(HQ ? 26 : 15); const folhas = folha(tex.folhagem('eucalipto')); const tom = new THREE.Color();
-    const trunks = new THREE.InstancedMesh(trunkGeo, mats.trunk, trees.length);
-    const crowns = new THREE.InstancedMesh(crownGeo, folhas, trees.length * 2);
-    const dummy = new THREE.Object3D();
-    trees.forEach((t, i) => {
-      dummy.position.set(t.x, 0, t.z); dummy.rotation.set(0, rand() * 3, 0); dummy.scale.set(t.r, t.h, t.r); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
-      [[0.8, 1.05, 1.75], [0.96, 0.78, 1.35]].forEach(([hf, s, sy], j) => {
+    const dummy = new THREE.Object3D(); const troncos = []; const copas = []; const cenario = [];
+    const item = (lista, cor) => { dummy.updateMatrix(); lista.push({ x: dummy.position.x, matriz: dummy.matrix.clone(), cor }); };
+    trees.forEach(t => {
+      dummy.position.set(t.x, 0, t.z); dummy.rotation.set(0, rand() * 3, 0); dummy.scale.set(t.r, t.h, t.r); item(troncos);
+      [[0.8, 1.05, 1.75], [0.96, 0.78, 1.35]].forEach(([hf, s, sy]) => {
         dummy.position.set(t.x + (rand() - 0.5) * 0.4, t.h * hf, t.z + (rand() - 0.5) * 0.4); dummy.rotation.set(0, rand() * 6, 0);
-        dummy.scale.set(s * (1 + rand() * 0.4), sy, s * (1 + rand() * 0.4)); dummy.updateMatrix(); crowns.setMatrixAt(i * 2 + j, dummy.matrix);
-        crowns.setColorAt(i * 2 + j, tom.setHSL(0.22 + rand() * 0.06, 0.12 + rand() * 0.16, 0.8 + rand() * 0.2));
+        dummy.scale.set(s * (1 + rand() * 0.4), sy, s * (1 + rand() * 0.4)); item(copas, new THREE.Color().setHSL(0.22 + rand() * 0.06, 0.12 + rand() * 0.16, 0.8 + rand() * 0.2));
       });
     });
-    trunks.castShadow = crowns.castShadow = true; trunks.receiveShadow = crowns.receiveShadow = true;
-    scene.add(trunks, crowns);
+    // a sombra da copa vem de um volume simples e invisivel: folha por folha custava metade do quadro
+    const soSombra = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    const bloco = (geo, mat, itens, alcance, sombra, recebe) => emBlocos(THREE, scene, geo, mat, itens).forEach(m => { m.castShadow = sombra; m.receiveShadow = recebe; m.userData.alcance = alcance; cenario.push(m); });
+    bloco(trunkGeo, mats.trunk, troncos, 74, true, true); bloco(crownGeo, folhas, copas, 74, false, false);
+    bloco(new THREE.IcosahedronGeometry(0.8, 0), soSombra, copas.map(({ x, matriz }) => ({ x, matriz })), 30, true, false);
+    await respiro();
     // tocos (arvores ja colhidas) na clareira
     const tocos = []; for (let i = 0; i < 26; i++) { const x = -38 + rand() * 15; const z = -4.5 + rand() * 9.5; if (Math.abs(z - ROAD_Z) >= 2.4) tocos.push([x, z]); }
     const tocoMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.22, 0.3, 14), [mats.bark, mats.end, mats.end], tocos.length);
@@ -263,19 +262,21 @@ if (section) {
     tocoMesh.castShadow = tocoMesh.receiveShadow = true; scene.add(tocoMesh);
     // touceiras de capim na beira da estrada e na clareira; pedras e galhos soltos
     const noPatio = (x, z) => x > 4.5 && x < 67.5 && z < 3.1;
-    const espalhar = (geo, mat, n, escala, cor) => {
-      const m = new THREE.InstancedMesh(geo, mat, n); let k = 0;
-      for (let t = 0; k < n && t < n * 6; t++) {
+    const espalhar = (geo, mat, n, escala, cor, sombra = false) => {
+      const itens = [];
+      for (let t = 0; itens.length < n && t < n * 6; t++) {
         const x = -46 + rand() * 122; const z = -5.5 + Math.pow(rand(), 0.8) * 15;
         if (Math.abs(z - ROAD_Z) < 2.25 || noPatio(x, z)) continue;
-        dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * 6, 0); escala(dummy.scale); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); m.setColorAt(k++, cor());
+        dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * 6, 0); escala(dummy.scale); item(itens, cor().clone());
       }
-      m.count = k; m.receiveShadow = true; scene.add(m); return m;
+      bloco(geo, mat, itens, 40, sombra, true);
     };
+    await respiro();
     espalhar(capim(), folha(tex.folhagem('capim')), HQ ? 3600 : 900, e => e.set(0.45 + rand() * 0.6, 0.16 + rand() * 0.3, 0.45 + rand() * 0.6), () => tom.setHSL(0.17 + rand() * 0.07, 0.25 + rand() * 0.2, 0.6 + rand() * 0.25));
-    espalhar(new THREE.DodecahedronGeometry(1, 0), std({ color: 0xffffff, roughness: 0.95, flatShading: true }), 130, e => { const k = 0.03 + rand() * 0.07; e.set(k * 1.5, k, k); }, () => tom.setHSL(0.09, 0.14, 0.1 + rand() * 0.14)).castShadow = true;
+    espalhar(new THREE.DodecahedronGeometry(1, 0), std({ color: 0xffffff, roughness: 0.95, flatShading: true }), 130, e => { const k = 0.03 + rand() * 0.07; e.set(k * 1.5, k, k); }, () => tom.setHSL(0.09, 0.14, 0.1 + rand() * 0.14), true);
     espalhar(new THREE.CylinderGeometry(0.018, 0.03, 1, 5).rotateZ(Math.PI / 2).translate(0, 0.03, 0), std({ color: 0xffffff, roughness: 1 }), 150, e => e.set(0.3 + rand() * 0.9, 1, 1), () => tom.setHSL(0.07, 0.32, 0.05 + rand() * 0.08));
 
+    await respiro();
     /* ---------- Toras ---------- */
     const LOG_R = 0.22; const LOG_L = 3.0;
     const logGeo = new THREE.CylinderGeometry(LOG_R, LOG_R, LOG_L, HQ ? 32 : 20); logGeo.rotateZ(Math.PI / 2);
@@ -301,6 +302,7 @@ if (section) {
     const arcPos = (out, a, b, t, h) => out.set(lerp(a.x, b.x, t), lerp(a.y, b.y, t) + Math.sin(t * Math.PI) * h, lerp(a.z, b.z, t));
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+    await respiro();
     /* ---------- 1. Colheita ---------- */
     const harvester = naCena(colheitadeira()); harvester.position.set(-37.2, 0, -2.4);
     const { boom, head } = harvester.userData;
@@ -321,6 +323,7 @@ if (section) {
     const moverGrua = grua(logTruck, 1.36, 0.95, 0);
     const truckSlots = [V(-0.9, 1.3, -0.45), V(-0.9, 1.3, 0), V(-0.9, 1.3, 0.45), V(-0.9, 1.72, -0.22), V(-0.9, 1.72, 0.22), V(-0.9, 2.12, 0)];
 
+    await respiro();
     /* ---------- 2/3. Transporte e portao ---------- */
     const gate = new THREE.Group(); gate.position.set(6.5, 0, ROAD_Z); scene.add(gate);
     [-1, 1].forEach(s => box(0.3, 4.2, 0.3, mats.green, 0, 2.1, s * 2.6, gate));
@@ -331,6 +334,7 @@ if (section) {
     const signFace2 = signFace.clone(); signFace2.rotation.y = Math.PI / 2; signFace2.position.x = 0.11; gate.add(signFace2);
     gateSign.castShadow = true;
 
+    await respiro();
     /* ---------- 4. Patio de toras ---------- */
     const YARD_X = 12;
     const yardSlots = truckSlots.map(s => V(YARD_X + 0.2, s.y - 1.3 + LOG_R + 0.02, -4.6 + s.z * 1.1));
@@ -338,6 +342,7 @@ if (section) {
     for (let i = 0; i < 7; i++) { const l = makeLog(); l.position.set(YARD_X + 0.2 + (i > 3 ? 0 : 0), LOG_R + (i > 3 ? LOG_R * 1.8 : 0), -6.4 + (i % 4) * 0.46 + (i > 3 ? 0.23 : 0)); }
     const grappleLoader = makeLoader(true); grappleLoader.position.set(YARD_X + 2.5, 0, -2.2); grappleLoader.rotation.y = Math.PI / 2;
 
+    await respiro();
     /* ---------- 5. Serraria ---------- */
     const MILL_X0 = 15; const MILL_X1 = 29; const LINE_Z = -5; const LINE_Y = 0.95;
     const shed = new THREE.Group(); scene.add(shed);
@@ -362,6 +367,7 @@ if (section) {
 
     noChao(MILL_X1 - MILL_X0 + 2, 2.2, (MILL_X0 + MILL_X1) / 2, LINE_Z, 0.42);
     noChao(MILL_X1 - MILL_X0 + 2, 2.4, (MILL_X0 + MILL_X1) / 2, -8.2, 0.4);
+    await respiro();
     // linha de roletes, com mancais, pes e travessas
     const linha = naCena(new THREE.Group());
     for (let x = MILL_X0 + 0.4; x <= MILL_X1 - 0.4; x += 0.45) {
@@ -400,6 +406,7 @@ if (section) {
     const sawBlades = machine(SAW_X, 'SERRA DUPLA', [-MW, MW], 0.42);
     const gangBlades = machine(GANG_X, 'MULTISSERRA', Array.from({ length: NB - 1 }, (_, i) => -MW + ((i + 1) * 2 * MW) / NB), 0.36);
 
+    await respiro();
     // pecas da tora serrada (secao de circulo)
     const buildPiece = (a, b, len) => {
       const ta = Math.acos(clamp(a / MR, -1, 1)); const tb = Math.acos(clamp(b / MR, -1, 1));
@@ -420,12 +427,14 @@ if (section) {
     const slabs = [buildPiece(-MR, -MW, LOG_L), buildPiece(MW, MR, LOG_L)];
     const millBoards = Array.from({ length: NB }, (_, i) => buildPiece(-MW + (i * 2 * MW) / NB, -MW + ((i + 1) * 2 * MW) / NB, LOG_L));
 
+    await respiro();
     // esteira de costaneiras ate o picador
     const SLAB_BELT_Z = -7.2; const CHIPPER = V(32.5, 0, -7.2);
     box(CHIPPER.x - SAW_X, 0.08, 0.7, mats.belt, (SAW_X + CHIPPER.x) / 2, 0.42, SLAB_BELT_Z);
     [-1, 1].forEach(s => box(CHIPPER.x - SAW_X, 0.14, 0.05, mats.dark, (SAW_X + CHIPPER.x) / 2, 0.45, SLAB_BELT_Z + s * 0.38));
     box(CHIPPER.x - SAW_X, 0.025, 0.02, mats.accent, (SAW_X + CHIPPER.x) / 2, 0.52, SLAB_BELT_Z + 0.4);
 
+    await respiro();
     /* ---------- 6. Cavaco e po de serra ---------- */
     const chipper = new THREE.Group(); chipper.position.copy(CHIPPER); scene.add(chipper);
     noChao(3, 3, 0.9, 0, 0.6, chipper);
@@ -454,6 +463,7 @@ if (section) {
     duct.castShadow = false;
     const cyclone = cyl(0.6, 0.15, 1.2, mats.steel, DUST_OUT.x, DUST_OUT.y + 0.3, DUST_OUT.z, scene, 32); cyl(0.6, 0.6, 0.5, mats.steel, DUST_OUT.x, DUST_OUT.y + 1.15, DUST_OUT.z, scene, 32); [0.9, 1.38].forEach(y => cyl(0.63, 0.63, 0.05, mats.steel, DUST_OUT.x, DUST_OUT.y + y, DUST_OUT.z, scene, 32));
     [-1, 1].forEach(s => box(0.08, DUST_OUT.y, 0.08, mats.dark, DUST_OUT.x + s * 0.5, DUST_OUT.y / 2, DUST_OUT.z));
+    await respiro();
     // monte com superficie irregular (a base fica em y = -0.5, como num cone)
     const coneGeo = new THREE.ConeGeometry(1, 1, 72, 22, true);
     { const pos = coneGeo.attributes.position;
@@ -473,6 +483,7 @@ if (section) {
     signPost('CAVACO', CHIP_PILE.x + 2.6, CHIP_PILE.z + 2.4);
     signPost('PÓ DE SERRA', DUST_PILE.x + 2.6, DUST_PILE.z + 2.4);
 
+    await respiro();
     // particulas: cavaco e po caindo nas pilhas, serragem na serra
     const N = 700;
     const pPos = new Float32Array(N * 3).fill(-999); const pVel = new Float32Array(N * 3); const pLife = new Float32Array(N); const pCol = new Float32Array(N * 3);
@@ -491,6 +502,7 @@ if (section) {
     };
     const CHIP_C = [0.78, 0.6, 0.4]; const DUST_C = [0.93, 0.84, 0.68];
 
+    await respiro();
     /* ---------- 7. Separacao em pacotes ---------- */
     const BUNDLE_X = 32; const BUNDLE_Z = -2.6;
     const bundleSpots = [V(BUNDLE_X, 0.45, BUNDLE_Z), V(BUNDLE_X + 3, 0.45, BUNDLE_Z), V(BUNDLE_X + 6, 0.45, BUNDLE_Z)];
@@ -498,6 +510,7 @@ if (section) {
     const bundles = bundleSpots.map(s => { const b = makeBundle(); b.position.copy(s); b.visible = false; return b; });
     const forklift = makeForklift(); forklift.position.set(BUNDLE_X - 2, 0, BUNDLE_Z + 2.4); forklift.rotation.y = Math.PI / 2;
 
+    await respiro();
     /* ---------- 8. Expedicao ---------- */
     const flatbed = makeTruck('carroceria', mats.cabWhite);
     const FLAT_X = 36; flatbed.position.set(FLAT_X, 0, ROAD_Z);
@@ -506,6 +519,7 @@ if (section) {
     const dustTruck = makeTruck('po', mats.green); dustTruck.position.set(DUST_PILE.x - 0.5, 0, -14.6);
     const shovel = makeLoader(false); shovel.position.set(CHIP_PILE.x + 1.5, 0, -7.6);
 
+    await respiro();
     /* ---------- 9. Cliente ---------- */
     const CLIENT_X = 66;
     const client = new THREE.Group(); client.position.set(CLIENT_X, 0, -6); scene.add(client);
@@ -523,10 +537,11 @@ if (section) {
     cSign.position.set(2.6, 3.35, 3.06); client.add(cSign); fundir(THREE, client);
     const deliveredBundle = makeBundle(); deliveredBundle.visible = false;
 
+    await respiro();
     /* ---------- Luzes ---------- */
     scene.add(new THREE.HemisphereLight(0xdfeaf0, 0x5a5a3a, 0.75));
     const sun = new THREE.DirectionalLight(0xffeccb, 3);
-    sun.castShadow = true; sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
+    sun.castShadow = true;
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
@@ -547,7 +562,7 @@ if (section) {
     };
     resize(); window.addEventListener('resize', resize);
 
-    const ajustarQualidade = criarQualidade(renderer, sun, resize);
+    const ajustarQualidade = criarQualidade(renderer, sun, resize, HQ);
 
     // [progresso, posicao da camera, alvo]; 'truck' e 'flat' seguem os caminhoes
     const SHOTS = [
@@ -608,7 +623,8 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
-      ajustarQualidade(now - last);
+      const parado = shown === target && Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) < 0.01;
+      const desenhar = ajustarQualidade(now - last, parado);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * (reduceMotion ? 1 : Math.min(1, dt * 4));
       if (Math.abs(target - shown) < 0.0003) shown = target;
@@ -763,9 +779,12 @@ if (section) {
       label('dustTruck', P > 0.82 && P < 0.87, dustTruck.position.x, 3.2, dustTruck.position.z);
       label('client', P > 0.93, CLIENT_X, 5.4, -3);
 
+      if (!desenhar) return;
+      cenario.forEach(m => { m.visible = Math.abs(m.userData.x - camera.position.x) < m.userData.alcance + 7; });
       renderer.render(scene, camera);
     };
 
+    await tex.prontas(); await aquecer(renderer, scene, camera); last = performance.now();
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([e]) => {
         visible = e.isIntersecting;

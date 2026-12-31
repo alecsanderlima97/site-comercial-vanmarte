@@ -3,96 +3,37 @@
    fundidas por material para o detalhe nao pesar na placa de video.
    Convencao: a frente de todo veiculo aponta para +x e o chao fica em y = 0. */
 
-/* ---------- Ruido repetivel, base das texturas ---------- */
-export function criarRuido(semente = 7) {
-  const tab = new Float32Array(4096); let s = semente;
-  for (let i = 0; i < 4096; i++) { s = (s * 16807) % 2147483647; tab[i] = s / 2147483647; }
-  const h = (x, y) => tab[(x * 157 + y * 1181 + 13) & 4095];
-  // u e v de 0 a 1; px e py = quantas celulas cabem na imagem (a imagem emenda sem marca)
-  const valor = (u, v, px, py) => {
-    const x = u * px; const y = v * py; const x0 = Math.floor(x); const y0 = Math.floor(y);
-    let fx = x - x0; let fy = y - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-    const xa = ((x0 % px) + px) % px; const xb = (xa + 1) % px; const ya = ((y0 % py) + py) % py; const yb = (ya + 1) % py;
-    const a = h(xa, ya); const b = h(xb, ya); const c = h(xa, yb); const d = h(xb, yb);
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  };
-  const camadas = (u, v, px, py, n = 4) => {
-    let soma = 0; let peso = 0.5; let total = 0;
-    for (let i = 0; i < n; i++) { soma += valor(u, v, px << i, py << i) * peso; total += peso; peso *= 0.5; }
-    return soma / total;
-  };
-  const grao = (x, y) => tab[(x * 1619 + y * 31337 + ((x * y) >> 3) * 97) & 4095]; // chuvisco fino, sem trama
-  return { valor, camadas, grao };
-}
+import { criarPintura, criarRuido } from './ruido-3d.js';
 
 export function criarTexturas(THREE, renderer, HQ) {
   const escala = HQ ? 1 : 0.5;
-  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const tela = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w * escala); c.height = Math.round(h * escala); const g = c.getContext('2d'); g.scale(escala, escala); return [c, g]; };
   const textura = (c, cor = true, rx = 1, ry = 1) => {
     const t = new THREE.CanvasTexture(c); if (cor) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = aniso; return t;
   };
-  // fn(u, v, saida) preenche [r, g, b, altura]; devolve o mapa de cor e o de relevo
-  const pintar = (w, h, fn, rx, ry) => {
-    const [cc, gc] = tela(w, h); const [ch, gh] = tela(w, h); const W = cc.width; const H = cc.height;
-    const a = gc.createImageData(W, H); const b = gh.createImageData(W, H); const s = [0, 0, 0, 0];
-    for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k += 4) {
-      fn(x / W, y / H, s);
-      a.data[k] = s[0]; a.data[k + 1] = s[1]; a.data[k + 2] = s[2]; a.data[k + 3] = 255;
-      b.data[k] = b.data[k + 1] = b.data[k + 2] = s[3] * 255; b.data[k + 3] = 255;
-    }
-    gc.putImageData(a, 0, 0); gh.putImageData(b, 0, 0);
-    return { map: textura(cc, true, rx, ry), bumpMap: textura(ch, false, rx, ry) };
+  // A imagem nasce lisa e e preenchida quando o worker devolve os pixels; prontas() avisa quando todas chegaram.
+  const { camadas } = criarRuido(23); const pintura = criarPintura(); const pedidos = [];
+  const pintar = (nome, w, h, args, rx, ry, depois) => {
+    const [cc, gc] = tela(w, h); const [ch, gh] = tela(w, h);
+    const r = { map: textura(cc, true, rx, ry), bumpMap: textura(ch, false, rx, ry) };
+    pedidos.push(pintura.pintar(nome, cc.width, cc.height, args).then(({ cor, relevo }) => {
+      gc.putImageData(new ImageData(cor, cc.width), 0, 0); gh.putImageData(new ImageData(relevo, ch.width), 0, 0);
+      gc.setTransform(cc.width / w, 0, 0, cc.height / h, 0, 0); depois?.(gc);
+      r.map.needsUpdate = r.bumpMap.needsUpdate = true;
+    }));
+    return r;
   };
-  const mistura = (s, a, b, t) => { s[0] = a[0] + (b[0] - a[0]) * t; s[1] = a[1] + (b[1] - a[1]) * t; s[2] = a[2] + (b[2] - a[2]) * t; };
-  const passo = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const { camadas, grao } = criarRuido(23);
-
-  // Casca de tora: fissuras no sentido do comprimento (vertical na imagem) e placas soltas mais claras.
-  const casca = (rx, ry) => pintar(512, 512, (u, v, s) => {
-    const fibra = camadas(u, v, 40, 4, 4); const fissura = camadas(u + 0.3, v, 22, 3, 3); const placa = camadas(u, v + 0.4, 9, 4, 4);
-    const f = passo(0.36, 0.56, fissura);
-    mistura(s, [84, 66, 51], [150, 128, 104], fibra * 0.75 + f * 0.3);
-    const p = passo(0.6, 0.78, placa) * 0.38; const [r, g, b] = s;
-    mistura(s, [r, g, b], [186, 163, 133], p);
-    const esc = 0.6 + 0.4 * f; s[0] *= esc; s[1] *= esc; s[2] *= esc;
-    s[3] = f * 0.7 + fibra * 0.3 - p * 0.15;
-  }, rx, ry);
-
-  // Tronco de eucalipto em pe: liso, creme e cinza, com tiras de casca soltando e base mais rugosa.
-  const eucalipto = () => pintar(256, 1024, (u, v, s) => {
-    const mancha = camadas(u, v, 5, 7, 4); const tira = camadas(u + 0.17, v, 11, 4, 4); const fina = camadas(u, v, 30, 20, 3);
-    mistura(s, [168, 164, 142], [222, 210, 186], passo(0.3, 0.7, mancha));
-    const t = passo(0.58, 0.68, tira) * 0.85; const [r, g, b] = s;
-    mistura(s, [r, g, b], [140, 98, 66], t);
-    const base = passo(0.8, 1, v + (mancha - 0.5) * 0.2); const [r2, g2, b2] = s;
-    mistura(s, [r2, g2, b2], [92, 70, 52], base * 0.85);
-    const e = 0.82 + fina * 0.32; s[0] *= e; s[1] *= e; s[2] *= e;
-    s[3] = 0.5 - t * 0.3 + fina * 0.2;
-  });
-
-  const chao = (escuro, claro, seco, rx, ry, graos = 0.25) => pintar(512, 512, (u, v, s) => {
-    const m = camadas(u, v, 5, 5, 5); const g1 = camadas(u, v, 37, 37, 3) * 0.55 + grao(Math.round(u * 512), Math.round(v * 512)) * 0.45; const sec = camadas(u + 0.5, v + 0.2, 3, 3, 4);
-    mistura(s, escuro, claro, passo(0.25, 0.75, m * 0.55 + g1 * 0.45));
-    const [r, g, b] = s; mistura(s, [r, g, b], seco, passo(0.5, 0.72, sec) * 0.5);
-    const e = 1 - graos / 2 + g1 * graos; s[0] *= e; s[1] *= e; s[2] *= e; s[3] = g1 * 0.7 + m * 0.3;
-  }, rx, ry);
-
-  // Asfalto com faixa central, bordas gastas, trilha dos pneus e remendos.
-  const asfalto = (rx) => {
-    const t = pintar(1024, 256, (u, v, s) => {
-      const g1 = camadas(u, v, 120, 30, 2) * 0.4 + grao(Math.round(u * 1024), Math.round(v * 256)) * 0.6; const m = camadas(u, v, 8, 2, 4);
-      const c = 50 + g1 * 34 + m * 14; const trilha = Math.exp(-Math.pow((Math.abs(v - 0.5) - 0.24) / 0.07, 2)) * 10;
-      const borda = passo(0.44, 0.5, Math.abs(v - 0.5) + (m - 0.5) * 0.03) * 60;
-      s[0] = c - trilha + borda; s[1] = c - trilha + borda * 0.82 - 1; s[2] = c - trilha + borda * 0.55 - 3; s[3] = g1;
-    }, rx, 1);
-    const c = t.map.image; const g = c.getContext('2d');
-    g.setTransform(escala, 0, 0, escala, 0, 0);
+  const prontas = () => Promise.all(pedidos).then(pintura.fechar);
+  const casca = (rx, ry) => pintar('casca', 512, 512, [], rx, ry);
+  const eucalipto = () => pintar('eucalipto', 256, 1024, []);
+  const chao = (escuro, claro, seco, rx, ry, graos = 0.25, depois) => pintar('chao', 512, 512, [escuro, claro, seco, graos], rx, ry, depois);
+  const asfalto = rx => pintar('asfalto', 1024, 256, [], rx, 1, g => {
     g.fillStyle = 'rgba(232,222,190,0.78)'; for (let x = 20; x < 1024; x += 256) g.fillRect(x, 125, 140, 7);
     g.fillStyle = 'rgba(225,222,210,0.5)'; g.fillRect(0, 24, 1024, 4); g.fillRect(0, 228, 1024, 4);
-    return t;
-  };
+  });
+  const borda = (w, h, mx, my) => { const t = pintar('borda', w, h, [w, h, mx, my]).map; t.colorSpace = THREE.NoColorSpace; return t; };
 
   // Folhas de eucalipto (lanceoladas e pendentes) ou capim: cor e recorte em imagens separadas.
   const folhagem = tipo => {
@@ -140,7 +81,19 @@ export function criarTexturas(THREE, renderer, HQ) {
     });
     const t = textura(c); t.wrapT = THREE.ClampToEdgeWrapping; return t;
   };
-  return { casca, eucalipto, chao, asfalto, folhagem, zebra, sulcos, serras, textura, tela };
+  return { prontas, casca, eucalipto, chao, asfalto, borda, folhagem, zebra, sulcos, serras, textura, tela };
+}
+
+/* Distribui instancias em blocos ao longo de x: bloco fora da camera (ou da sombra) nem e desenhado.
+   itens: [{ x, matriz, cor }]. Devolve as malhas. */
+export function emBlocos(THREE, pai, geo, mat, itens, largura = 14) {
+  const blocos = new Map();
+  itens.forEach(i => { const k = Math.floor(i.x / largura); if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(i); });
+  return [...blocos].map(([k, lista]) => {
+    const m = new THREE.InstancedMesh(geo, mat, lista.length);
+    lista.forEach((i, n) => { m.setMatrixAt(n, i.matriz); if (i.cor) m.setColorAt(n, i.cor); });
+    m.userData.x = (k + 0.5) * largura; pai.add(m); return m;
+  });
 }
 
 /* Junta as malhas fixas de um grupo em uma so por material. Quem tem userData.movel fica de fora. */

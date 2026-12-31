@@ -132,13 +132,13 @@ textarea{resize:vertical}
 
 body{background:#0b2016 url('assets/web/floresta-eucalipto-fundo-1672.webp') center/cover fixed}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:rgba(5,25,16,.1)}
-.intro,.quote-section{background:rgba(255,253,250,.72);backdrop-filter:blur(3px)}
-.products,.about{background:rgba(238,230,216,.7);backdrop-filter:blur(3px)}
-.topbar{height:82px;background:rgba(255,253,250,.95);backdrop-filter:blur(7px)}
+.intro,.quote-section{background:rgba(255,253,250,.8)}
+.products,.about{background:rgba(238,230,216,.79)}
+.topbar{height:82px;background:#fffdfa}
 .brand-logo{width:220px;height:68px;object-fit:contain;object-position:left center;display:block}
 .brand-legal{display:none}
 .footer .brand-logo{width:210px;height:62px}
-.location-section{display:grid;grid-template-columns:.85fr 1.15fr;gap:4rem;align-items:center;background:rgba(255,253,250,.72);backdrop-filter:blur(3px)}
+.location-section{display:grid;grid-template-columns:.85fr 1.15fr;gap:4rem;align-items:center;background:rgba(255,253,250,.8)}
 .location-copy h2{margin-bottom:1rem}
 .location-copy>p:not(.section-kicker){max-width:470px;color:#56625b;font-size:1.04rem}
 .location-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
@@ -369,15 +369,13 @@ button{font-family:inherit}
 .saw-hud,.saw-labels span,.forest-ring span{font-variant-numeric:tabular-nums}
 .saw-labels span,.forest-ring span{letter-spacing:.1em}
 
-/* ===== Topo: luz quente de fim de tarde, contraste e entrada do titulo palavra por palavra ===== */
+/* ===== Topo: entrada do titulo palavra por palavra. A luz quente e o contraste ja vem gravados na foto
+   (hero-producao-*.webp): como efeito do CSS, derrubavam a rolagem pela metade ===== */
 .hero{min-height:clamp(570px,84vh,780px)}
-.hero-image{filter:contrast(1.1) saturate(1.08);animation:hero-aproxima 9s cubic-bezier(.2,.6,.2,1) both}
+.hero-image{animation:hero-aproxima 9s cubic-bezier(.2,.6,.2,1) both}
 .hero-overlay{background:
   linear-gradient(90deg,rgba(4,22,15,.95) 0%,rgba(4,24,16,.84) 30%,rgba(4,24,16,.48) 56%,rgba(4,24,16,0) 82%),
   linear-gradient(0deg,rgba(4,18,12,.8),rgba(4,18,12,0) 42%)}
-.hero::before,.hero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
-.hero::before{background:radial-gradient(75% 110% at 92% -5%,rgba(255,190,104,.85),rgba(255,170,80,.28) 45%,transparent 72%);mix-blend-mode:soft-light}
-.hero::after{background:linear-gradient(112deg,transparent 52%,rgba(255,226,172,.2) 57%,transparent 63%,rgba(255,226,172,.13) 69%,transparent 75%,rgba(255,226,172,.1) 82%,transparent 88%);mix-blend-mode:screen;-webkit-mask-image:linear-gradient(200deg,#000 25%,transparent 78%);mask-image:linear-gradient(200deg,#000 25%,transparent 78%);animation:hero-raios 11s ease-in-out infinite alternate}
 .hero-content{max-width:860px;animation:none}
 .hero h1{font-size:clamp(2.65rem,5.3vw,4.85rem);line-height:1.01;color:#fbf2e3;text-shadow:0 2px 24px rgba(3,18,12,.45)}
 .hero h1 span{display:inline-block;animation:palavra .95s calc(var(--i)*70ms + .15s) var(--motion-ease) both}
@@ -386,14 +384,13 @@ button{font-family:inherit}
 .hero .eyebrow{animation:hero-enter .8s .05s var(--motion-ease) both}
 .hero-copy{animation:hero-enter .9s .75s var(--motion-ease) both}
 .hero-actions{animation:hero-enter .9s .9s var(--motion-ease) both}
-.hero-proof{background:rgba(5,22,15,.72);border-top:1px solid rgba(242,189,116,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero-proof{background:rgba(5,22,15,.84);border-top:1px solid rgba(242,189,116,.35)}
 .hero-proof span:last-child{border-right:0}
 @keyframes hero-aproxima{from{scale:1.09}to{scale:1}}
-@keyframes hero-raios{from{opacity:.55;transform:translateX(-1.5%)}to{opacity:1;transform:translateX(2%)}}
 @keyframes palavra{from{opacity:0;transform:translateY(.5em);clip-path:inset(-10% -5% 100% -5%)}to{opacity:1;transform:none;clip-path:inset(-10% -5% -25% -5%)}}
 @media(max-width:760px){
   .hero{min-height:clamp(600px,88svh,760px)}
   .hero-overlay{background:linear-gradient(0deg,rgba(4,20,13,.94) 0%,rgba(4,22,15,.76) 45%,rgba(4,24,16,.62) 82%,rgba(4,24,16,.5) 100%)}
   .hero-content{padding-top:5rem;padding-bottom:7rem}
 }
-@media(prefers-reduced-motion:reduce){.hero::after{animation:none}.hero h1 span,.hero .eyebrow,.hero-copy,.hero-actions{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero h1 span,.hero .eyebrow,.hero-copy,.hero-actions{animation:none}}
