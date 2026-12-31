@@ -2,7 +2,7 @@
    Tora -> serra dupla (2 costaneiras + miolo) -> reaproveitamento -> multisserra -> tabuas ou viga.
    Three.js fica em assets/vendor e so carrega quando a secao se aproxima da tela. */
 
-import { criarAmbiente, criarChanfro, criarContato, criarQualidade } from './cena-3d.js';
+import { aquecer, criarAmbiente, criarChanfro, criarContato, criarQualidade, respiro } from './cena-3d.js';
 import { criarModelos, criarTexturas, fundir } from './modelos-3d.js';
 
 const section = document.querySelector('[data-saw]');
@@ -100,14 +100,13 @@ if (section) {
     start();
   }
 
-  function buildScene(THREE) {
+  async function buildScene(THREE) {
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     } catch (err) { fail(); return; }
 
     const HQ = !window.matchMedia('(pointer: coarse)').matches && renderer.capabilities.maxTextureSize >= 4096;
-    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, HQ ? 1.5 : 1), 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -132,10 +131,11 @@ if (section) {
       t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(repeatX, repeatY);
-      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       return t;
     };
 
+    await respiro();
     // Face serrada: madeira clara rosada do eucalipto com veios e marcas de serra.
     const sawnTex = (() => {
       const [c, g] = makeCanvas(1024, 256);
@@ -155,6 +155,7 @@ if (section) {
       return toTexture(c, 2, 1);
     })();
 
+    await respiro();
     // Topo da tora: aneis de crescimento, alburno claro, medula e borda de casca.
     const endTex = (() => {
       const S = 512; const [c, g] = makeCanvas(S, S); const cx = S / 2; const R = S / 2;
@@ -182,10 +183,11 @@ if (section) {
       const t = toTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
     })();
 
+    await respiro();
     // Piso de concreto polido: manchas de uso, poeira de madeira e juntas de dilatacao.
-    const piso = tex.chao([25, 33, 29], [47, 57, 51], [66, 58, 44], 9, 9, 0.18);
-    { const g = piso.map.image.getContext('2d'); const S = piso.map.image.width; g.setTransform(S / 512, 0, 0, S / 512, 0, 0);
-      g.fillStyle = 'rgba(6,11,9,0.8)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 0, 3, 512); g.fillStyle = 'rgba(198,123,56,0.16)'; g.fillRect(0, 3, 512, 1.5); g.fillRect(3, 0, 1.5, 512); }
+    const piso = tex.chao([25, 33, 29], [47, 57, 51], [66, 58, 44], 9, 9, 0.18, g => {
+      g.fillStyle = 'rgba(6,11,9,0.8)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 0, 3, 512); g.fillStyle = 'rgba(198,123,56,0.16)'; g.fillRect(0, 3, 512, 1.5); g.fillRect(3, 0, 1.5, 512);
+    });
 
     const labelTex = text => {
       const [c, g] = makeCanvas(512, 96);
@@ -196,6 +198,7 @@ if (section) {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
 
+    await respiro();
     /* ---------- Materiais ---------- */
     const casca = tex.casca(2, 2); // aqui o comprimento da tora corre no eixo u: gira a imagem
     [casca.map, casca.bumpMap].forEach(t => { t.rotation = Math.PI / 2; });
@@ -209,10 +212,10 @@ if (section) {
       paint: new THREE.MeshPhysicalMaterial({ color: 0x1f5f43, metalness: 0.1, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }),
       accent: new THREE.MeshStandardMaterial({ color: 0xc67b38, emissive: 0xc67b38, emissiveIntensity: 1.4 }),
       belt: new THREE.MeshStandardMaterial({ color: 0x20262a, roughness: 0.78, envMapIntensity: 0.7 }),
-      floor: new THREE.MeshStandardMaterial({ ...piso, bumpScale: 0.004, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.5 }),
+      floor: new THREE.MeshStandardMaterial({ map: piso.map, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.5 }),
       yellow: new THREE.MeshPhysicalMaterial({ color: 0xcf9a2c, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.25, envMapIntensity: 0.6 }),
       wall: new THREE.MeshStandardMaterial({ color: 0x35423b, metalness: 0.2, roughness: 0.7, envMapIntensity: 0.5 }),
-      po: new THREE.MeshStandardMaterial({ ...tex.chao([204, 168, 120], [226, 192, 144], [214, 180, 132], 6, 2, 0.35), bumpScale: 0.006, roughness: 1, envMapIntensity: 0.4 }),
+      po: new THREE.MeshStandardMaterial({ map: tex.chao([204, 168, 120], [226, 192, 144], [214, 180, 132], 6, 2, 0.35).map, roughness: 1, envMapIntensity: 0.4 }),
       kerf: new THREE.MeshBasicMaterial({ color: 0x1a120c })
     };
 
@@ -227,6 +230,7 @@ if (section) {
     const BELT_Y = -0.78;
     const BELT_Z = 1.15;
 
+    await respiro();
     /* ---------- Geometria de secao de tora (regiao do circulo entre z=a e z=b) ---------- */
     const sectionPolygon = (a, b) => {
       const ta = Math.acos(clamp(a / R, -1, 1)); const tb = Math.acos(clamp(b / R, -1, 1));
@@ -306,6 +310,7 @@ if (section) {
     const boardW = (2 * W) / BOARDS;
     const boards = Array.from({ length: BOARDS }, (_, i) => buildPiece(-W + i * boardW, -W + (i + 1) * boardW));
 
+    await respiro();
     /* ---------- Maquinario ---------- */
     const { M, faixa, motor, painel, cx: peca, cil, barra } = criarModelos(THREE, { mats: { dark: mats.darkSteel, steel: mats.steel, green: mats.paint, yellow: mats.yellow, sawn: mats.sawn }, chanfro, contato, tex, HQ });
     const estrutura = new THREE.Group(); scene.add(estrutura); // tudo que fica parado e fundido no fim
@@ -339,6 +344,7 @@ if (section) {
     addRollers(0.85, GANG_X - 0.85, 0.42, 0.52);
     addRollers(GANG_X + 0.85, GANG_X + 2.2, 0.42, 0.52);
 
+    await respiro();
     // Galpao ao fundo: colunas, parede de telha, luminarias e pilhas de tabuas prontas
     for (let x = -10; x <= 24; x += 4.25) { peca(estrutura, 0.26, 7, 0.26, mats.paint, x, 2.2, -5.6); peca(estrutura, 0.6, 0.3, 0.6, mats.wall, x, -1.15, -5.6); peca(estrutura, 0.12, 0.16, 9, mats.paint, x, 5.2, -2); }
     for (let x = -11; x <= 25; x += 0.42) peca(estrutura, 0.2, 5.2, 0.06, mats.wall, x, 1.6, -7.2); peca(estrutura, 37, 5.2, 0.05, mats.wall, 7, 1.6, -7.26); peca(estrutura, 37, 0.7, 0.16, mats.darkSteel, 7, -0.95, -7.16);
@@ -347,6 +353,7 @@ if (section) {
       pilhas.forEach(([x, camadas]) => { for (let c = 0; c < camadas; c++) { for (let i = 0; i < 6; i++) { d.position.set(x + (rand() - 0.5) * 0.05, -1.16 + c * 0.125, -4.6 + i * 0.215); d.rotation.y = (rand() - 0.5) * 0.008; d.updateMatrix(); tabuas.setMatrixAt(k++, d.matrix); } [-1, 1].forEach(l => peca(estrutura, 0.08, 0.05, 1.3, mats.sawn, x + l, -1.222 + c * 0.125, -4.06)); } noChao(3.8, 2.1, x, -4.06, 0.7); });
       tabuas.count = k; tabuas.castShadow = tabuas.receiveShadow = true; scene.add(tabuas); }
 
+    await respiro();
     // Serragem acumulada no piso, embaixo das serras
     [[0, 0.1, 1.5, 1.2, 0.2], [GANG_X, 0, 1.2, 0.9, 0.16], [0.7, 0.85, 0.7, 0.4, 0.07], [GANG_X - 0.9, 0.5, 0.6, 0.4, 0.06]].forEach(([x, z, w, d, h]) => {
       const anel = new THREE.ConeGeometry(1, 1, 56, 16, true); const pos = anel.attributes.position;
@@ -368,6 +375,7 @@ if (section) {
       box(5.6, 0.025, 0.02, mats.accent, 3.7, BELT_Y + 0.05, side * (BELT_Z + 0.4));
       for (let x = 1.2; x <= 6.2; x += 1.25) box(0.06, 0.45, 0.06, mats.darkSteel, x, BELT_Y - 0.3, side * (BELT_Z + 0.37));
     });
+    await respiro();
     // Cacamba de cavaco no fim da esteira
     const bin = new THREE.Group(); bin.position.set(7.15, -1.0, BELT_Z); scene.add(bin);
     box(1.2, 0.04, 1.0, mats.paint, 0, -0.28, 0, bin);
@@ -391,6 +399,7 @@ if (section) {
     noChao(2, 1.8, 7.15, BELT_Z, 0.85); noChao(1.9, 2.5, GANG_X + 8.9, 0, 0.85); noChao(4.3, 5.7, GANG_X + 11.4, -0.9, 0.7);
     [0, GANG_X].forEach(x => [-1, 1].forEach(side => noChao(2.2, 0.9, x, side * 0.78, 0.75)));
 
+    await respiro();
     // Lamina circular com dentes
     const bladeGeometry = radius => {
       const shape = new THREE.Shape(); const teeth = 36;
@@ -413,6 +422,7 @@ if (section) {
       scene.add(g); return g;
     };
 
+    await respiro();
     // Estacao da serra dupla
     const sawBlades = [-W, W].map(z => makeBlade(0.62, SAW_X, LOG_Y, z));
     const machine = (x, width, name, hoodY) => {
@@ -443,6 +453,7 @@ if (section) {
     };
     machine(SAW_X, 1.9, 'SERRA DUPLA', LOG_Y + R + 0.08);
 
+    await respiro();
     // Multisserra: varias laminas no mesmo eixo
     const gangZ = Array.from({ length: BOARDS - 1 }, (_, i) => -W + (i + 1) * boardW);
     const gangBlades = gangZ.map(z => makeBlade(0.5, GANG_X, LOG_Y, z));
@@ -455,6 +466,7 @@ if (section) {
     const sawKerfs = [-W, W].map(z => { const k = new THREE.Mesh(kerfGeo, mats.kerf); k.position.set(0, LOG_Y + Math.sqrt(R * R - W * W) + 0.003, z); scene.add(k); return k; });
     const gangKerfs = gangZ.map(z => { const k = new THREE.Mesh(kerfGeo, mats.kerf); k.position.set(0, LOG_Y + Math.sqrt(R * R - z * z) + 0.003, z); scene.add(k); return k; });
 
+    await respiro();
     /* ---------- Destopo (corte no comprimento) e palete ---------- */
     const EXIT_X = GANG_X + 4.6;
     const START_X = EXIT_X - L / 2;
@@ -485,6 +497,7 @@ if (section) {
       piece.visible = false; return piece;
     }));
 
+    await respiro();
     // cacamba de sobras e mesa de montagem
     const scrap = new THREE.Group(); scrap.position.set(GANG_X + 8.9, -1.0, 0); scene.add(scrap);
     box(1.0, 0.04, 1.6, mats.paint, 0, -0.28, 0, scrap);
@@ -508,8 +521,10 @@ if (section) {
     [-0.55, 0, 0.55].forEach(x => addPart(0.1, T, 1.0, x, T + BLOCK + T / 2, 0));
     for (let k = 0; k < 7; k++) addPart(1.2, T, 0.1, 0, T * 2.5 + BLOCK, -0.45 + k * 0.15);
 
+    await respiro();
     fundir(THREE, estrutura); fundir(THREE, bin); fundir(THREE, scrap);
 
+    await respiro();
     /* ---------- Serragem ---------- */
     const DUST = 900;
     const dustPos = new Float32Array(DUST * 3).fill(-999);
@@ -529,11 +544,11 @@ if (section) {
       }
     };
 
+    await respiro();
     /* ---------- Luzes ---------- */
     scene.add(new THREE.HemisphereLight(0xe4efe8, 0x2a2018, 0.7));
     const sun = new THREE.DirectionalLight(0xffedd2, 2.9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(HQ ? 4096 : 1024, HQ ? 4096 : 1024);
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
     scene.add(sun); scene.add(sun.target);
@@ -563,7 +578,7 @@ if (section) {
     resize();
     window.addEventListener('resize', resize);
 
-    const ajustarQualidade = criarQualidade(renderer, sun, resize);
+    const ajustarQualidade = criarQualidade(renderer, sun, resize, HQ);
 
     /* ---------- Linha do tempo ---------- */
     const headKeys = [[0, -4.4], [0.12, -0.25], [0.40, L + 0.75], [0.54, GANG_X - 1.4], [0.62, GANG_X - 0.05], [0.84, GANG_X + L + 0.75], [1, GANG_X + L + 1.9]];
@@ -587,7 +602,8 @@ if (section) {
 
     const frame = now => {
       raf = visible ? requestAnimationFrame(frame) : 0;
-      ajustarQualidade(now - last);
+      const parado = shown === target && Math.abs(pointer.tx - pointer.x) + Math.abs(pointer.ty - pointer.y) < 0.01;
+      const desenhar = ajustarQualidade(now - last, parado);
       const dt = Math.min((now - last) / 1000, 0.05); last = now;
       shown += (target - shown) * Math.min(1, dt * 5.5);
       if (Math.abs(target - shown) < 0.0004) shown = target;
@@ -746,9 +762,10 @@ if (section) {
       placeLabel(labels.scrap, P > 0.8 && P < 0.88, GANG_X + 8.9, -0.4, 0);
       placeLabel(labels.pallet, P > 0.9, PAL_X, PAL_Y + 0.55, 0.1);
 
-      renderer.render(scene, camera);
+      if (desenhar) renderer.render(scene, camera);
     };
 
+    await tex.prontas(); await aquecer(renderer, scene, camera); last = performance.now();
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
